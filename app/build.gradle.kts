@@ -10,8 +10,8 @@ android {
         applicationId = "dev.dumblauncher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "2.0"
     }
     buildTypes {
         release {
@@ -32,5 +32,6 @@ android {
 dependencies {
     implementation("androidx.activity:activity-ktx:1.10.1")
     implementation("androidx.recyclerview:recyclerview:1.4.0")
+    implementation("androidx.viewpager:viewpager:1.0.0")
     testImplementation("junit:junit:4.13.2")
 }

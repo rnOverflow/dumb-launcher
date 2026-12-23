@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="0dp"
+    android:layout_height="46dp"
+    android:layout_weight="1">
+
+    <TextView
+        android:id="@+id/dayNumber"
+        style="@style/Text"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="@color/soft"
+        android:textSize="14sp" />
+</FrameLayout>
