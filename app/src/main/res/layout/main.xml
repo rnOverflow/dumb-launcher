@@ -100,7 +100,8 @@
 
         <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            android:layout_marginEnd="-32dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/drawerList"
@@ -113,7 +114,7 @@
 
             <dev.dumblauncher.LetterRail
                 android:id="@+id/letterRail"
-                android:layout_width="36dp"
+                android:layout_width="68dp"
                 android:layout_height="match_parent"
                 android:layout_marginVertical="12dp"
                 android:importantForAccessibility="no" />

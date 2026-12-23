@@ -19,6 +19,7 @@ class CalendarBlock(private val activity: MainActivity, private val settings: Se
 
     init {
         view.findViewById<LinearLayout>(R.id.calendarPanes).splitWhenWide(activity.isWide, stretch = false)
+        view.findViewById<View>(R.id.dayDivider).visibility = if (activity.isWide) View.GONE else View.VISIBLE
         view.findViewById<View>(R.id.monthBack).setOnClickListener { month = month.minusMonths(1); refresh() }
         view.findViewById<View>(R.id.monthNext).setOnClickListener { month = month.plusMonths(1); refresh() }
         add.onSubmit { typed ->

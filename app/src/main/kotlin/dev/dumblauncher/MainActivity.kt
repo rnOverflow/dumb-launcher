@@ -302,6 +302,8 @@ class MainActivity : ComponentActivity() {
         findViewById<LinearLayout>(R.id.focus).splitWhenWide(wide)
         findViewById<TextView>(R.id.allApps).gravity = if (wide) Gravity.CENTER_VERTICAL else Gravity.CENTER
         findViewById<TextView>(R.id.setDefault).gravity = if (wide) Gravity.CENTER_VERTICAL else Gravity.CENTER
+        findViewById<LinearLayout>(R.id.trackerHead).orientation =
+            if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
         drawerColumns.spanCount = if (wide) 2 else 1
     }
 

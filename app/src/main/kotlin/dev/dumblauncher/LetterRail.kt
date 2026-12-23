@@ -10,7 +10,7 @@ import android.view.MotionEvent
 import android.view.View
 import kotlin.math.min
 
-/** The A–Z strip beside the app list. Slide along it to jump. */
+/** The A–Z strip beside the app list. Slide along it to jump. It reaches the screen's edge, for thumbs. */
 class LetterRail(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     var onPick: (index: Int) -> Unit = {}
     var letters: List<String> = emptyList()
@@ -31,7 +31,7 @@ class LetterRail(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         letters.forEachIndexed { i, letter ->
             paint.color = tint(if (i == picked) R.color.accent else R.color.soft)
             paint.textSize = min(12 * density, step * 0.85f) * if (i == picked) 1.5f else 1f
-            canvas.drawText(letter, width - 10 * density, start + step * (i + 0.8f), paint)
+            canvas.drawText(letter, width - 38 * density, start + step * (i + 0.8f), paint)
         }
     }
 
