@@ -47,6 +47,7 @@ class CalendarBlock(private val activity: MainActivity, private val settings: Se
             if (hasWork) {
                 val dot = activity.circle(activity.getColor(if (picked) R.color.black else R.color.light), true, 4)
                 cell.setCompoundDrawablesRelative(null, activity.space(4), null, dot)
+                cell.setPadding(0, activity.dp(4), 0, activity.dp(4))
             }
             val name = activity.dayName(date)
             cell.contentDescription = if (hasWork) activity.getString(R.string.day_with_work, name) else name
