@@ -58,8 +58,8 @@ class Quotes(private val context: Context, private val settings: Settings) {
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(0f, 1.25f)
             .build()
-        // Below the clock, above the fingerprint reader and shortcuts.
-        canvas.translate(width * 0.1f, height * 0.62f - text.height / 2f)
+        // Below the clock and a few notifications, above the fingerprint reader and shortcuts.
+        canvas.translate(width * 0.1f, height * 0.73f - text.height / 2f)
         text.draw(canvas)
         try {
             WallpaperManager.getInstance(context).setBitmap(bitmap, null, false, WallpaperManager.FLAG_LOCK)
