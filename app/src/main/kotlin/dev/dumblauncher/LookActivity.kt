@@ -93,6 +93,7 @@ class LookActivity : ComponentActivity() {
     private fun addChoice(into: LinearLayout, label: Int, value: Any?, onClick: () -> Unit) {
         val choice = layoutInflater.inflate(R.layout.choice, into, false) as TextView
         choice.setText(label)
+        choice.textSize = 18f
         choice.tag = value
         choice.setOnClickListener { onClick() }
         into.addView(choice)
