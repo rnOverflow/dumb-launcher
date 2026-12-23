@@ -310,7 +310,7 @@ class MainActivity : ComponentActivity() {
     /** Landscape has little height to spare, but plenty of width. */
     fun fitPage(page: View) {
         val side = dp(if (isWide) 48 else 32)
-        page.setPadding(side, dp(if (isWide) 12 else 40), side, 0)
+        page.setPadding(side, dp(if (isWide) 2 else 40), side, 0)
     }
 
     // --- Screens ---

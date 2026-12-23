@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.drawable.ColorDrawable
 import android.os.BatteryManager
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -25,6 +26,7 @@ private const val MINUTES_ON_BATTERY = 10
 class ClockActivity : Activity() {
     private val app get() = application as LauncherApplication
     private lateinit var flip: FlipView
+    val isAutomatic get() = intent.getBooleanExtra(AUTOMATIC, false)
     private var minutesOnBattery = 0
     private var wasSideways = false
     private var steady = 0
@@ -49,9 +51,10 @@ class ClockActivity : Activity() {
         setTheme(if (palette.look.dark) R.style.Theme_Dumb else R.style.Theme_Dumb_Light)
         super.onCreate(savedInstanceState)
         app.clock = this
-        wasSideways = intent.getBooleanExtra(AUTOMATIC, false)
+        wasSideways = isAutomatic
         setContentView(R.layout.clock)
         flip = findViewById(R.id.flip)
+        window.setBackgroundDrawable(ColorDrawable(tint(R.color.black)))
         val root = findViewById<View>(R.id.clockRoot)
         applyLook(root)
         root.setOnClickListener { finish() }

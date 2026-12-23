@@ -11,6 +11,8 @@ import java.time.LocalTime
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
+private const val LONG_AGO = -60_000L
+
 /**
  * Each time the screen turns off: puts a new quote on the lock screen, moves to the look for this part of the
  * day, and shows the flip clock if the phone is on its side.
@@ -21,13 +23,17 @@ class LauncherApplication : Application() {
     val background = Executors.newSingleThreadExecutor()
     var main: MainActivity? = null
     var clock: ClockActivity? = null
-    private var clockClosedAt = -60_000L
+    private var clockClosedAt = LONG_AGO
 
     override fun onCreate() {
         super.onCreate()
         updateLook()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                if (intent.action == Intent.ACTION_USER_PRESENT) {
+                    clockClosedAt = LONG_AGO
+                    return
+                }
                 val off = intent.action == Intent.ACTION_SCREEN_OFF
                 val pending = goAsync() // Keeps the phone awake until both jobs are done.
                 val jobs = AtomicInteger(2)
@@ -43,7 +49,11 @@ class LauncherApplication : Application() {
                 showClockIfSideways(done)
             }
         }
-        registerReceiver(receiver, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_POWER_CONNECTED) })
+        val events = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_POWER_CONNECTED)
+        }
+        registerReceiver(receiver, events)
     }
 
     /** Applies the look for now. The launcher is redrawn out of sight when possible. */
@@ -54,7 +64,8 @@ class LauncherApplication : Application() {
     }
 
     private fun showClockIfSideways(done: () -> Unit) {
-        // The power button closes the clock, and it shouldn't come straight back.
+        // The power button closes the clock, and it shouldn't come straight back. Nor should it when the lock
+        // screen it was closed on goes dark.
         clock?.let {
             it.finish()
             return done()
@@ -76,7 +87,7 @@ class LauncherApplication : Application() {
     fun clockClosed(closed: ClockActivity) {
         if (clock !== closed) return
         clock = null
-        clockClosedAt = SystemClock.elapsedRealtime()
+        if (closed.isAutomatic) clockClosedAt = SystemClock.elapsedRealtime()
     }
 
     private fun isScreenOn() = getSystemService(PowerManager::class.java).isInteractive
