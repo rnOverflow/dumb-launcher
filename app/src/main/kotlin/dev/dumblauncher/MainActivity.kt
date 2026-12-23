@@ -435,6 +435,9 @@ class MainActivity : ComponentActivity() {
     // --- Default home app ---
 
     private fun isDefault(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            return getSystemService(RoleManager::class.java).isRoleHeld(RoleManager.ROLE_HOME)
+        }
         val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val current = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
         return current?.activityInfo?.packageName == packageName
