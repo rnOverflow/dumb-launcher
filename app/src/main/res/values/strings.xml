@@ -26,4 +26,13 @@
     <string name="cancel">Cancel</string>
     <string name="drag_handle">Drag to reorder</string>
     <string name="battery">%1$d%%</string>
+    <string name="today">today</string>
+    <string name="tracker">tracker</string>
+    <string name="add_work">add daily work</string>
+    <string name="no_work">Nothing to track yet. Add your daily work on the today page.</string>
+    <string name="stats">%1$d day streak  ·  %2$d of last 30 days</string>
+    <string name="done_state">done</string>
+    <string name="not_done_state">not done</string>
+    <string name="delete">Delete</string>
+    <string name="delete_work">Delete this and its whole history?</string>
 </resources>
