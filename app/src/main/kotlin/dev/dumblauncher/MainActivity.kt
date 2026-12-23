@@ -24,6 +24,7 @@ import android.text.SpannableString
 import android.text.format.DateFormat
 import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
+import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
@@ -299,6 +300,8 @@ class MainActivity : ComponentActivity() {
         for ((id, _) in FIXED_PAGES) fitPage(findViewById(id))
         findViewById<LinearLayout>(R.id.home).splitWhenWide(wide)
         findViewById<LinearLayout>(R.id.focus).splitWhenWide(wide)
+        findViewById<TextView>(R.id.allApps).gravity = if (wide) Gravity.CENTER_VERTICAL else Gravity.CENTER
+        findViewById<TextView>(R.id.setDefault).gravity = if (wide) Gravity.CENTER_VERTICAL else Gravity.CENTER
         drawerColumns.spanCount = if (wide) 2 else 1
     }
 
@@ -457,7 +460,8 @@ class MainActivity : ComponentActivity() {
         val left = listOfNotNull(
             if (todos > 0) resources.getQuantityString(R.plurals.tasks, todos, todos) else null,
             if (habitsLeft > 0) resources.getQuantityString(R.plurals.habits, habitsLeft, habitsLeft) else null,
-        )
+        ).map(::unbroken)
+        val focusedFor = unbroken(minutesText(focused))
         val sentences = listOfNotNull(
             getString(DayPart.at(LocalTime.now().hour).greeting),
             when {
@@ -466,15 +470,18 @@ class MainActivity : ComponentActivity() {
                 due.isNotEmpty() || habits.isNotEmpty() -> getString(R.string.all_done)
                 else -> null
             },
-            if (focused > 0) getString(R.string.you_focused, minutesText(focused)) else null,
+            if (focused > 0) getString(R.string.you_focused, focusedFor) else null,
         )
         val text = SpannableString(sentences.joinToString(" "))
-        for (part in left + if (focused > 0) listOf(minutesText(focused)) else emptyList()) {
+        for (part in left + if (focused > 0) listOf(focusedFor) else emptyList()) {
             val from = text.indexOf(part)
             text.setSpan(ForegroundColorSpan(tint(R.color.light)), from, from + part.length, 0)
         }
         findViewById<TextView>(R.id.summary).text = text
     }
+
+    /** Keeps a few words together on one line. */
+    private fun unbroken(words: String) = words.replace(' ', '\u00A0')
 
     private fun refreshHome() {
         val installed = installed ?: return
