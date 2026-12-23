@@ -201,7 +201,8 @@ class MainActivity : ComponentActivity() {
         unregisterReceiver(batteryReceiver)
         focusPage.pause()
         customPages.stopListening()
-        goHome(false)
+        // Android rebuilds the screen when the wallpaper's colours change: stay on the same page then.
+        if (!isChangingConfigurations) goHome(false)
     }
 
     override fun onNewIntent(intent: Intent) {
