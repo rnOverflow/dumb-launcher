@@ -43,6 +43,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -50,6 +51,14 @@ import kotlin.math.abs
 
 private const val WAIT_SECONDS = 10
 private const val HOME = 2
+private const val MAX_CUSTOM_PAGES = 6
+private val FIXED_PAGES = listOf(
+    R.id.focus to R.string.focus,
+    R.id.tracker to R.string.tracker,
+    R.id.home to R.string.home,
+    R.id.todo to R.string.todo,
+    R.id.notes to R.string.notes,
+)
 
 fun newId(): String = UUID.randomUUID().toString()
 
@@ -83,7 +92,10 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var focusPage: FocusPage
     private lateinit var trackerPage: TrackerPage
-    private lateinit var todoPage: TodoPage
+    lateinit var todoPage: TodoPage
+        private set
+    private lateinit var customPages: CustomPages
+    private lateinit var quotes: Quotes
     private lateinit var habitEditor: HabitEditor
 
     private var installed: List<App>? = null
@@ -113,7 +125,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
         setContentView(R.layout.main)
-        settings = Settings(this)
+        val app = application as LauncherApplication
+        settings = app.settings
+        quotes = app.quotes
         apps = Apps(this, settings)
 
         pages = findViewById(R.id.pages)
@@ -179,12 +193,14 @@ class MainActivity : ComponentActivity() {
         trackerPage.refresh()
         todoPage.refresh()
         focusPage.refresh()
+        customPages.startListening()
     }
 
     override fun onStop() {
         super.onStop()
         unregisterReceiver(batteryReceiver)
         focusPage.pause()
+        customPages.stopListening()
         goHome(false)
     }
 
@@ -214,8 +230,7 @@ class MainActivity : ComponentActivity() {
     // --- Screens ---
 
     private fun setUpPages() {
-        val names = listOf(R.string.focus, R.string.tracker, R.string.home, R.string.todo, R.string.notes)
-        val ids = listOf(R.id.focus, R.id.tracker, R.id.home, R.id.todo, R.id.notes)
+        customPages = CustomPages(this, settings, quotes) { page -> onPagesChanged(page) }
         focusPage = FocusPage(this, settings, findViewById(R.id.focus))
         trackerPage = TrackerPage(this, settings, findViewById(R.id.tracker)) { habit ->
             habitEditor.open(habit)
@@ -228,25 +243,35 @@ class MainActivity : ComponentActivity() {
             doAfterTextChanged { settings.notes = it.toString() }
         }
 
-        names.forEachIndexed { i, name ->
-            val dot = ImageView(this)
-            dot.scaleType = ImageView.ScaleType.CENTER
-            dot.contentDescription = getString(name)
-            dot.setOnClickListener { pager.currentItem = i }
-            dots.addView(dot, LinearLayout.LayoutParams(dp(28), dp(40)))
-        }
-        // The pages are already in the layout, so the pager only needs to find them.
-        pager.offscreenPageLimit = ids.size
+        // The first pages are already in the layout; the user's own come after them.
+        pager.offscreenPageLimit = FIXED_PAGES.size + MAX_CUSTOM_PAGES
         pager.adapter = object : PagerAdapter() {
-            override fun getCount() = ids.size
-            override fun instantiateItem(container: ViewGroup, position: Int): Any =
-                container.findViewById(ids[position])
-            override fun destroyItem(container: ViewGroup, position: Int, item: Any) = Unit
+            override fun getCount() = FIXED_PAGES.size + settings.pages.size
+
+            override fun instantiateItem(container: ViewGroup, position: Int): Any {
+                if (position < FIXED_PAGES.size) return container.findViewById(FIXED_PAGES[position].first)
+                val page = settings.pages[position - FIXED_PAGES.size]
+                return customPages.view(page, container).also {
+                    it.tag = page.id
+                    container.addView(it)
+                }
+            }
+
+            override fun destroyItem(container: ViewGroup, position: Int, item: Any) {
+                if ((item as View).tag != null) container.removeView(item)
+            }
+
+            override fun getItemPosition(item: Any): Int {
+                val id = (item as View).tag ?: return POSITION_UNCHANGED
+                return if (settings.pages.any { it.id == id }) POSITION_UNCHANGED else POSITION_NONE
+            }
+
             override fun isViewFromObject(view: View, item: Any) = view === item
         }
         pager.addOnPageChangeListener(object : ViewPager.SimpleOnPageChangeListener() {
             override fun onPageSelected(position: Int) {
                 hideKeyboard()
+                customPages.stopEditing()
                 showDots(position)
             }
         })
@@ -254,12 +279,46 @@ class MainActivity : ComponentActivity() {
         showDots(HOME)
     }
 
+    private fun onPagesChanged(show: String?) {
+        pager.adapter?.notifyDataSetChanged()
+        val index = settings.pages.indexOfFirst { it.id == show }
+        if (index >= 0) pager.currentItem = FIXED_PAGES.size + index
+        showDots(pager.currentItem)
+    }
+
     private fun showDots(selected: Int) {
-        for (i in 0 until dots.childCount) {
-            val size = if (i == selected) 7 else 5
+        dots.removeAllViews()
+        val names = FIXED_PAGES.map { getString(it.second) } + settings.pages.map { it.name }
+        names.forEachIndexed { i, name ->
             val color = getColor(if (i == selected) R.color.light else R.color.dot)
-            (dots.getChildAt(i) as ImageView).setImageDrawable(circle(color, true, size))
+            val dot = ImageView(this)
+            dot.scaleType = ImageView.ScaleType.CENTER
+            dot.setImageDrawable(circle(color, true, if (i == selected) 7 else 5))
+            dot.contentDescription = name
+            dot.setOnClickListener { pager.currentItem = i }
+            dots.addView(dot, LinearLayout.LayoutParams(dp(26), dp(40)))
         }
+        if (settings.pages.size < MAX_CUSTOM_PAGES) {
+            val add = layoutInflater.inflate(R.layout.add_page, dots, false)
+            add.setOnClickListener { customPages.addPage() }
+            dots.addView(add)
+        }
+    }
+
+    fun refreshPages() = customPages.refresh()
+
+    fun setLockQuotes(on: Boolean) {
+        settings.lockQuotes = on
+        (application as LauncherApplication).background.execute {
+            if (on) quotes.showOnLockScreen() else quotes.clearLockScreen()
+        }
+    }
+
+    @Deprecated("Widgets can only report back this way")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        customPages.onResult(requestCode, resultCode)
     }
 
     private fun goHome(animate: Boolean) {
@@ -306,7 +365,8 @@ class MainActivity : ComponentActivity() {
     fun refreshSummary() {
         val today = LocalDate.now().toEpochDay()
         val done = settings.todosDone
-        val todos = settings.todos.count { it.id !in done }
+        // Work planned for a later day doesn't count yet.
+        val todos = settings.todos.count { it.id !in done && (settings.dueOf(it.id) ?: today) <= today }
         val habits = settings.habits
         findViewById<TextView>(R.id.summary).text = listOfNotNull(
             if (todos > 0) getString(R.string.summary_todos, todos) else null,
@@ -439,6 +499,18 @@ class MainActivity : ComponentActivity() {
 
     fun describe(name: String, done: Boolean): String =
         "$name, ${getString(if (done) R.string.done_state else R.string.not_done_state)}"
+
+    /** "Sat, Dec 26" in the phone's own style, or "today". */
+    fun dayName(date: LocalDate): String = when (date) {
+        LocalDate.now() -> getString(R.string.today)
+        LocalDate.now().plusDays(1) -> getString(R.string.tomorrow)
+        else -> date.format(
+            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEdMMM")),
+        )
+    }
+
+    /** Invisible, to balance a small dot on the other side of some text. */
+    fun space(size: Int) = circle(Color.TRANSPARENT, true, size)
 
     /** Filled when done, an outline when not. */
     fun circle(color: Int, filled: Boolean, size: Int = 22) = GradientDrawable().apply {
