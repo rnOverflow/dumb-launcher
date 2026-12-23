@@ -12,12 +12,13 @@ import java.util.Locale
 
 /** A month with a dot under every day that has work, and the chosen day's work below it. */
 class CalendarBlock(private val activity: MainActivity, private val settings: Settings, parent: ViewGroup) {
-    val view: View = activity.layoutInflater.inflate(R.layout.block_calendar, parent, false)
+    val view: View = activity.layoutInflater.build(R.layout.block_calendar, parent)
     private val add: EditText = view.findViewById(R.id.addForDay)
     private var day = LocalDate.now()
     private var month = YearMonth.now()
 
     init {
+        view.findViewById<LinearLayout>(R.id.calendarPanes).splitWhenWide(activity.isWide, stretch = false)
         view.findViewById<View>(R.id.monthBack).setOnClickListener { month = month.minusMonths(1); refresh() }
         view.findViewById<View>(R.id.monthNext).setOnClickListener { month = month.plusMonths(1); refresh() }
         add.onSubmit { typed ->
@@ -40,12 +41,12 @@ class CalendarBlock(private val activity: MainActivity, private val settings: Se
             val hasWork = date.toEpochDay() in busy
             val picked = date == day
             cell.setTextColor(
-                activity.getColor(if (picked) R.color.black else if (date < today) R.color.soft else R.color.light),
+                tint(if (picked) R.color.black else if (date < today) R.color.soft else R.color.light),
             )
-            if (picked) cell.background = activity.circle(activity.getColor(R.color.light), true)
-            else if (date == today) cell.background = activity.circle(activity.getColor(R.color.soft), false)
+            if (picked) cell.background = activity.circle(tint(R.color.accent), true)
+            else if (date == today) cell.background = activity.circle(tint(R.color.soft), false)
             if (hasWork) {
-                val dot = activity.circle(activity.getColor(if (picked) R.color.black else R.color.light), true, 4)
+                val dot = activity.circle(tint(if (picked) R.color.black else R.color.accent), true, 4)
                 cell.setCompoundDrawablesRelative(null, activity.space(4), null, dot)
                 cell.setPadding(0, activity.dp(4), 0, activity.dp(4))
             }

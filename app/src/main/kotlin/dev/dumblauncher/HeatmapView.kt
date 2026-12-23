@@ -17,7 +17,7 @@ class HeatmapView(context: Context, attrs: AttributeSet?) : View(context, attrs)
     private val labelHeight = 20 * density
     private val square = Paint(Paint.ANTI_ALIAS_FLAG)
     private val label = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.soft)
+        color = tint(R.color.soft)
         textSize = 11 * density
     }
     private var shadeOf: (Long) -> Int = { 0 }
@@ -56,7 +56,7 @@ class HeatmapView(context: Context, attrs: AttributeSet?) : View(context, attrs)
                 val date = start.plusDays(week * 7L + day)
                 if (date > today) break
                 val shade = shadeOf(date.toEpochDay())
-                square.color = if (shade == 0) context.getColor(R.color.empty) else color
+                square.color = if (shade == 0) tint(R.color.empty) else color
                 if (shade > 0) square.alpha = intArrayOf(0, 80, 135, 195, 255)[shade]
                 val y = labelHeight + day * pitch
                 canvas.drawRoundRect(x, y, x + size, y + size, 2.5f * density, 2.5f * density, square)

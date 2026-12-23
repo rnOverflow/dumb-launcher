@@ -1,14 +1,18 @@
 package dev.dumblauncher
 
 import android.app.AlertDialog
+import android.app.DatePickerDialog
 import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.os.BatteryManager
 import android.os.Build
@@ -16,7 +20,9 @@ import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.SystemClock
 import android.text.InputType
+import android.text.SpannableString
 import android.text.format.DateFormat
+import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
 import android.view.MotionEvent
 import android.view.View
@@ -38,11 +44,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 import androidx.activity.addCallback
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.UUID
@@ -61,6 +69,21 @@ private val FIXED_PAGES = listOf(
 )
 
 fun newId(): String = UUID.randomUUID().toString()
+
+/** Puts this layout's two parts side by side in landscape, and one above the other in portrait. */
+fun LinearLayout.splitWhenWide(wide: Boolean, stretch: Boolean = true) {
+    val fill = ViewGroup.LayoutParams.MATCH_PARENT
+    val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+    val height = if (stretch) fill else wrap
+    orientation = if (wide) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+    getChildAt(0).layoutParams =
+        if (wide) LinearLayout.LayoutParams(0, height, 1f) else LinearLayout.LayoutParams(fill, wrap)
+    getChildAt(1).layoutParams = when {
+        wide -> LinearLayout.LayoutParams(0, height, 1f).apply { marginStart = (48 * resources.displayMetrics.density).toInt() }
+        stretch -> LinearLayout.LayoutParams(fill, 0, 1f)
+        else -> LinearLayout.LayoutParams(fill, wrap)
+    }
+}
 
 /** Calls [action] with what was typed when the keyboard's done key is pressed, and clears the field. */
 fun EditText.onSubmit(action: (String) -> Unit) = setOnEditorActionListener { _, _, _ ->
@@ -89,6 +112,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var homeApps: LinearLayout
     private lateinit var search: EditText
     private lateinit var drawerList: RecyclerView
+    private val drawerColumns by lazy { GridLayoutManager(this, 1) }
+    private val letterRail: LetterRail by lazy { findViewById(R.id.letterRail) }
+    private var letterStarts: List<Int> = emptyList()
 
     private lateinit var focusPage: FocusPage
     private lateinit var trackerPage: TrackerPage
@@ -98,6 +124,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var quotes: Quotes
     private lateinit var habitEditor: HabitEditor
 
+    /** The look this screen was drawn with. */
+    private val look = palette.look
     private var installed: List<App>? = null
     private var showHidden = false
     private var countdown: CountDownTimer? = null
@@ -122,10 +150,17 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge(SystemBarStyle.dark(Color.TRANSPARENT), SystemBarStyle.dark(Color.TRANSPARENT))
-        setContentView(R.layout.main)
         val app = application as LauncherApplication
+        app.main = this
+        val dark = look.dark
+        setTheme(if (dark) R.style.Theme_Dumb else R.style.Theme_Dumb_Light)
+        super.onCreate(savedInstanceState)
+        window.setBackgroundDrawable(ColorDrawable(tint(R.color.black)))
+        val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
+        else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
+        setContentView(R.layout.main)
+        applyLook(findViewById(R.id.root))
         settings = app.settings
         quotes = app.quotes
         apps = Apps(this, settings)
@@ -158,7 +193,11 @@ class MainActivity : ComponentActivity() {
             format24Hour = dateFormat
         }
 
-        drawerList.layoutManager = LinearLayoutManager(this)
+        drawerList.layoutManager = drawerColumns
+        letterRail.onPick = { index ->
+            canSwipe = false // Sliding down the strip is not a swipe back to home.
+            drawerColumns.scrollToPositionWithOffset(letterStarts[index], 0)
+        }
         drawerList.adapter = drawerAdapter
         findViewById<RecyclerView>(R.id.arrangeList).let {
             it.layoutManager = LinearLayoutManager(this)
@@ -170,6 +209,15 @@ class MainActivity : ComponentActivity() {
         findViewById<View>(R.id.arrangeDone).setOnClickListener { show(pages) }
         findViewById<View>(R.id.pauseCancel).setOnClickListener { show(pages) }
         findViewById<View>(R.id.setDefault).setOnClickListener { requestDefault() }
+        findViewById<ImageView>(R.id.lookButton).apply {
+            setImageDrawable(
+                circle(0, true, 14).apply {
+                    gradientType = GradientDrawable.SWEEP_GRADIENT
+                    colors = IntArray(7) { hsv(it * 60f, 0.6f, 1f) }
+                },
+            )
+            setOnClickListener { startActivity(Intent(this@MainActivity, LookActivity::class.java)) }
+        }
         search.doAfterTextChanged { refreshDrawer() }
         search.setOnEditorActionListener { _, _, _ ->
             drawerAdapter.apps.firstOrNull()?.let(::open)
@@ -180,6 +228,7 @@ class MainActivity : ComponentActivity() {
             if (pages.visibility == View.VISIBLE) pager.currentItem = HOME else show(pages)
         }
         setUpPages()
+        arrangeFor(resources.configuration)
 
         watcher = apps.watch(::reload)
         reload()
@@ -189,7 +238,8 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         findViewById<View>(R.id.setDefault).visibility = if (isDefault()) View.GONE else View.VISIBLE
-        // It may be a new day.
+        // It may be a new day, or a new part of it.
+        (application as LauncherApplication).updateLook()
         trackerPage.refresh()
         todoPage.refresh()
         focusPage.refresh()
@@ -205,6 +255,16 @@ class MainActivity : ComponentActivity() {
         if (!isChangingConfigurations) goHome(false)
     }
 
+    override fun onConfigurationChanged(config: Configuration) {
+        super.onConfigurationChanged(config)
+        arrangeFor(config)
+        customPages.refit()
+    }
+
+    fun redrawIfLookChanged() {
+        if (look != palette.look) recreate()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         goHome(true) // The home button was pressed.
@@ -212,6 +272,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        val app = application as LauncherApplication
+        if (app.main === this) app.main = null
         apps.unwatch(watcher)
         background.shutdown()
     }
@@ -226,6 +288,24 @@ class MainActivity : ComponentActivity() {
                 if (arrange.visibility == View.VISIBLE) refreshArrange()
             }
         }
+    }
+
+    // --- Portrait and landscape ---
+
+    val isWide get() = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    private fun arrangeFor(config: Configuration) {
+        val wide = config.orientation == Configuration.ORIENTATION_LANDSCAPE
+        for ((id, _) in FIXED_PAGES) fitPage(findViewById(id))
+        findViewById<LinearLayout>(R.id.home).splitWhenWide(wide)
+        findViewById<LinearLayout>(R.id.focus).splitWhenWide(wide)
+        drawerColumns.spanCount = if (wide) 2 else 1
+    }
+
+    /** Landscape has little height to spare, but plenty of width. */
+    fun fitPage(page: View) {
+        val side = dp(if (isWide) 48 else 32)
+        page.setPadding(side, dp(if (isWide) 12 else 40), side, 0)
     }
 
     // --- Screens ---
@@ -291,7 +371,7 @@ class MainActivity : ComponentActivity() {
         dots.removeAllViews()
         val names = FIXED_PAGES.map { getString(it.second) } + settings.pages.map { it.name }
         names.forEachIndexed { i, name ->
-            val color = getColor(if (i == selected) R.color.light else R.color.dot)
+            val color = tint(if (i == selected) R.color.accent else R.color.dot)
             val dot = ImageView(this)
             dot.scaleType = ImageView.ScaleType.CENTER
             dot.setImageDrawable(circle(color, true, if (i == selected) 7 else 5))
@@ -300,7 +380,7 @@ class MainActivity : ComponentActivity() {
             dots.addView(dot, LinearLayout.LayoutParams(dp(26), dp(40)))
         }
         if (settings.pages.size < MAX_CUSTOM_PAGES) {
-            val add = layoutInflater.inflate(R.layout.add_page, dots, false)
+            val add = layoutInflater.build(R.layout.add_page, dots)
             add.setOnClickListener { customPages.addPage() }
             dots.addView(add)
         }
@@ -362,19 +442,38 @@ class MainActivity : ComponentActivity() {
 
     private fun onHome() = pages.visibility == View.VISIBLE && pager.currentItem == HOME
 
-    /** The quiet line under the date: what is left today. */
+    /** The day in a sentence or two, with what matters standing out. */
     fun refreshSummary() {
-        val today = LocalDate.now().toEpochDay()
+        val today = LocalDate.now()
+        val day = today.toEpochDay()
         val done = settings.todosDone
         // Work planned for a later day doesn't count yet.
-        val todos = settings.todos.count { it.id !in done && (settings.dueOf(it.id) ?: today) <= today }
+        val due = settings.todos.filter { (settings.dueOf(it.id) ?: day) <= day }
+        val todos = due.count { it.id !in done }
         val habits = settings.habits
-        findViewById<TextView>(R.id.summary).text = listOfNotNull(
-            if (todos > 0) getString(R.string.summary_todos, todos) else null,
-            if (habits.isNotEmpty()) {
-                getString(R.string.summary_habits, habits.count { today in settings.daysDone(it.id) }, habits.size)
-            } else null,
-        ).joinToString("  ·  ")
+        val habitsLeft = habits.count { day !in settings.daysDone(it.id) }
+        val focused = settings.focusOn(today)
+
+        val left = listOfNotNull(
+            if (todos > 0) resources.getQuantityString(R.plurals.tasks, todos, todos) else null,
+            if (habitsLeft > 0) resources.getQuantityString(R.plurals.habits, habitsLeft, habitsLeft) else null,
+        )
+        val sentences = listOfNotNull(
+            getString(DayPart.at(LocalTime.now().hour).greeting),
+            when {
+                left.size == 2 -> getString(R.string.left_today, getString(R.string.both, left[0], left[1]))
+                left.size == 1 -> getString(R.string.left_today, left[0])
+                due.isNotEmpty() || habits.isNotEmpty() -> getString(R.string.all_done)
+                else -> null
+            },
+            if (focused > 0) getString(R.string.you_focused, minutesText(focused)) else null,
+        )
+        val text = SpannableString(sentences.joinToString(" "))
+        for (part in left + if (focused > 0) listOf(minutesText(focused)) else emptyList()) {
+            val from = text.indexOf(part)
+            text.setSpan(ForegroundColorSpan(tint(R.color.light)), from, from + part.length, 0)
+        }
+        findViewById<TextView>(R.id.summary).text = text
     }
 
     private fun refreshHome() {
@@ -386,7 +485,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun addHomeLine(label: String, onClick: () -> Unit) {
-        val line = layoutInflater.inflate(R.layout.home_line, homeApps, false) as TextView
+        val line = layoutInflater.build(R.layout.home_line, homeApps) as TextView
         line.text = label
         line.setOnClickListener { onClick() }
         homeApps.addView(line)
@@ -401,7 +500,11 @@ class MainActivity : ComponentActivity() {
             showHidden -> getString(R.string.hide_hidden)
             else -> getString(R.string.show_hidden)
         }
-        drawerAdapter.show(searchApps(installed, query, hidden, showHidden), hidden, footer, query.isBlank())
+        drawerAdapter.show(searchApps(installed, query, hidden, showHidden), hidden, footer)
+        val initials = drawerAdapter.apps.map { it.label.take(1).uppercase() }
+        letterStarts = initials.indices.filter { it == 0 || initials[it] != initials[it - 1] }
+        letterRail.letters = letterStarts.map { initials[it] }
+        letterRail.visibility = if (query.isBlank()) View.VISIBLE else View.GONE
     }
 
     private fun refreshArrange() {
@@ -428,7 +531,7 @@ class MainActivity : ComponentActivity() {
         val openButton = findViewById<TextView>(R.id.pauseOpen)
         openButton.setOnClickListener(null)
         openButton.isClickable = false
-        openButton.setTextColor(getColor(R.color.soft))
+        openButton.setTextColor(tint(R.color.soft))
         countdown = object : CountDownTimer(WAIT_SECONDS * 1000L, 200) {
             override fun onTick(left: Long) {
                 openButton.text = String.format(Locale.getDefault(), "%d", (left + 999) / 1000)
@@ -436,7 +539,7 @@ class MainActivity : ComponentActivity() {
 
             override fun onFinish() {
                 openButton.setText(R.string.open)
-                openButton.setTextColor(getColor(R.color.light))
+                openButton.setTextColor(tint(R.color.light))
                 openButton.setOnClickListener { launch(app) }
             }
         }.start()
@@ -492,6 +595,16 @@ class MainActivity : ComponentActivity() {
             .setPositiveButton(R.string.save) { _, _ -> onSave(input.text.toString()) }
             .setNegativeButton(R.string.cancel, null)
             .show()
+    }
+
+    fun askDate(start: LocalDate, onClear: (() -> Unit)? = null, onPick: (LocalDate) -> Unit) {
+        val dialog = DatePickerDialog(this, { _, year, month, day ->
+            onPick(LocalDate.of(year, month + 1, day))
+        }, start.year, start.monthValue - 1, start.dayOfMonth)
+        if (onClear != null) {
+            dialog.setButton(DialogInterface.BUTTON_NEUTRAL, getString(R.string.no_date)) { _, _ -> onClear() }
+        }
+        dialog.show()
     }
 
     // --- Small helpers shared by the pages ---

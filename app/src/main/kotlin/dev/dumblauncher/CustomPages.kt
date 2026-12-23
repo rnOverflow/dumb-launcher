@@ -18,6 +18,7 @@ import androidx.core.widget.doAfterTextChanged
 private const val CALENDAR = "calendar"
 private const val QUOTE = "quote"
 private const val NOTE = "note"
+private const val COUNTDOWN = "countdown"
 private const val APP_WIDGET = "app:"
 private const val REQUEST_BIND = 1
 private const val REQUEST_SET_UP = 2
@@ -45,7 +46,7 @@ class CustomPages(
     fun refresh() = refreshers.values.flatten().forEach { it() }
 
     fun view(page: Item, parent: ViewGroup): View = views.getOrPut(page.id) {
-        val view = activity.layoutInflater.inflate(R.layout.page_custom, parent, false)
+        val view = activity.layoutInflater.build(R.layout.page_custom, parent)
         view.findViewById<View>(R.id.addBlock).setOnClickListener { showAddMenu(page.id) }
         view.findViewById<View>(R.id.editPage).setOnClickListener {
             editing = if (editing == page.id) null else page.id
@@ -55,6 +56,9 @@ class CustomPages(
         view.findViewById<View>(R.id.deletePage).setOnClickListener { confirmDelete(page.id) }
         view
     }.also { fill(page.id) }
+
+    /** Lays the pages out again after the phone was turned. */
+    fun refit() = views.keys.forEach(::fill)
 
     /** Leaving a page ends editing it. */
     fun stopEditing() {
@@ -73,6 +77,7 @@ class CustomPages(
 
     private fun fill(pageId: String) {
         val page = views[pageId] ?: return
+        activity.fitPage(page)
         val isEditing = editing == pageId
         val blocks = settings.blocksOf(pageId)
         page.findViewById<TextView>(R.id.pageName).text = settings.pages.first { it.id == pageId }.name
@@ -92,15 +97,20 @@ class CustomPages(
     }
 
     private fun editBar(pageId: String, blocks: List<Item>, i: Int, list: ViewGroup): View {
-        val bar = activity.layoutInflater.inflate(R.layout.block_bar, list, false)
+        val bar = activity.layoutInflater.build(R.layout.block_bar, list)
         bar.findViewById<TextView>(R.id.blockName).text = nameOf(blocks[i])
         bar.findViewById<View>(R.id.blockUp).apply {
             visibility = if (i == 0) View.INVISIBLE else View.VISIBLE
             setOnClickListener { settings.setBlocks(pageId, blocks.moved(i, i - 1)); fill(pageId) }
         }
         bar.findViewById<View>(R.id.blockRemove).setOnClickListener {
-            if (blocks[i].name == NOTE && settings.blockNote(blocks[i].id).isNotBlank()) {
-                confirm(R.string.delete_note) { remove(pageId, blocks[i]); fill(pageId) }
+            val question = when {
+                blocks[i].name == NOTE && settings.blockNote(blocks[i].id).isNotBlank() -> R.string.delete_note
+                settings.countdownsOf(blocks[i].id).isNotEmpty() -> R.string.delete_countdowns
+                else -> null
+            }
+            if (question != null) {
+                confirm(question) { remove(pageId, blocks[i]); fill(pageId) }
             } else {
                 remove(pageId, blocks[i])
                 fill(pageId)
@@ -112,7 +122,8 @@ class CustomPages(
     private fun blockView(block: Item, list: ViewGroup, refreshes: MutableList<() -> Unit>): View = when (block.name) {
         CALENDAR -> CalendarBlock(activity, settings, list).also { refreshes += it::refresh }.view
         QUOTE -> quoteView(list, refreshes)
-        NOTE -> (activity.layoutInflater.inflate(R.layout.block_note, list, false) as EditText).apply {
+        COUNTDOWN -> CountdownBlock(activity, settings, block.id, list).also { refreshes += it::refresh }.view
+        NOTE -> (activity.layoutInflater.build(R.layout.block_note, list) as EditText).apply {
             setText(settings.blockNote(block.id))
             doAfterTextChanged { settings.setBlockNote(block.id, it.toString()) }
         }
@@ -120,7 +131,7 @@ class CustomPages(
     }
 
     private fun quoteView(list: ViewGroup, refreshes: MutableList<() -> Unit>): View {
-        val view = activity.layoutInflater.inflate(R.layout.block_quote, list, false)
+        val view = activity.layoutInflater.build(R.layout.block_quote, list)
         val text = view.findViewById<TextView>(R.id.quoteText)
         val toggle = view.findViewById<TextView>(R.id.quoteLock)
         val refresh = {
@@ -142,6 +153,7 @@ class CustomPages(
         CALENDAR -> activity.getString(R.string.calendar)
         QUOTE -> activity.getString(R.string.quotes)
         NOTE -> activity.getString(R.string.note)
+        COUNTDOWN -> activity.getString(R.string.countdowns)
         else -> manager.getAppWidgetInfo(widgetId(block))?.loadLabel(activity.packageManager)
             ?: activity.getString(R.string.widget_gone)
     }
@@ -151,6 +163,7 @@ class CustomPages(
         R.string.calendar to { add(pageId, CALENDAR) },
         R.string.quotes to { add(pageId, QUOTE) },
         R.string.note to { add(pageId, NOTE) },
+        R.string.countdowns to { add(pageId, COUNTDOWN) },
         R.string.app_widget to { pickAppWidget(pageId) },
     )
 
@@ -164,6 +177,8 @@ class CustomPages(
         if (block.name.startsWith(APP_WIDGET)) host.deleteAppWidgetId(widgetId(block))
         settings.setBlocks(pageId, settings.blocksOf(pageId) - block)
         settings.setBlockNote(block.id, "")
+        settings.countdownsOf(block.id).forEach { settings.setDue(it.id, null) }
+        settings.setCountdowns(block.id, emptyList())
     }
 
     private fun rename(pageId: String) {
@@ -202,9 +217,9 @@ class CustomPages(
         val id = widgetId(block)
         val info = manager.getAppWidgetInfo(id)
         if (info == null) {
-            val gone = activity.layoutInflater.inflate(R.layout.todo_row, list, false) as TextView
+            val gone = activity.layoutInflater.build(R.layout.todo_row, list) as TextView
             gone.setText(R.string.widget_gone)
-            gone.setTextColor(activity.getColor(R.color.soft))
+            gone.setTextColor(tint(R.color.soft))
             return gone
         }
         val density = activity.resources.displayMetrics.density

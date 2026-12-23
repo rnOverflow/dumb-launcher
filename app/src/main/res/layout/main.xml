@@ -98,13 +98,26 @@
             android:layout_height="1dp"
             android:background="@color/line" />
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/drawerList"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:paddingVertical="12dp" />
+            android:layout_height="match_parent">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/drawerList"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:paddingVertical="12dp" />
+
+            <dev.dumblauncher.LetterRail
+                android:id="@+id/letterRail"
+                android:layout_width="36dp"
+                android:layout_height="match_parent"
+                android:layout_marginVertical="12dp"
+                android:importantForAccessibility="no" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
