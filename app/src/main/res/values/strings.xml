@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Dumb Launcher</string>
+    <string name="all_apps">all apps</string>
+    <string name="arrange">arrange home</string>
+    <string name="arrange_hint">Tap + to add. Drag to reorder.</string>
+    <string name="done">done</string>
+    <string name="choose_apps">Choose your apps</string>
+    <string name="set_default">set as home app</string>
+    <string name="search">search</string>
+    <string name="add">Add to home</string>
+    <string name="remove">Remove from home</string>
+    <string name="rename">Rename</string>
+    <string name="hide">Hide</string>
+    <string name="unhide">Unhide</string>
+    <string name="slow">Add 10-second wait</string>
+    <string name="unslow">Remove 10-second wait</string>
+    <string name="info">App info</string>
+    <string name="uninstall">Uninstall</string>
+    <string name="show_hidden">show hidden apps</string>
+    <string name="hide_hidden">conceal hidden apps</string>
+    <string name="do_you_need">Do you need this right now?</string>
+    <string name="never_mind">never mind</string>
+    <string name="open">open</string>
+    <string name="cannot_open">Can\'t open this app</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="drag_handle">Drag to reorder</string>
+    <string name="battery">%1$d%%</string>
+</resources>
