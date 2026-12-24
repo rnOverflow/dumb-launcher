@@ -49,10 +49,10 @@ class Quotes(private val context: Context, private val settings: Settings) {
         canvas.drawColor(tint(R.color.black))
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             color = tint(R.color.light)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            typeface = Typeface.create("serif", Typeface.ITALIC)
             textSize = width * 0.068f
         }
-        val quote = current
+        val quote = "“$current”"
         val text = StaticLayout.Builder.obtain(quote, 0, quote.length, paint, (width * 0.8f).toInt())
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(0f, 1.25f)
