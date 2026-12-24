@@ -52,12 +52,24 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putString("todos", encodeItems(value)).apply()
 
     val todosDone: Set<String> get() = strings("todosDone")
-    fun toggleTodo(id: String) = toggle("todosDone", id)
+
+    /** Also counts it for the day it was finished, which outlives the to-do itself. */
+    fun toggleTodo(id: String) {
+        val isDone = id !in todosDone
+        toggle("todosDone", id)
+        val day = if (isDone) LocalDate.now().toEpochDay() else prefs.getLong("doneOn:$id", -1)
+        val edit = prefs.edit()
+        if (isDone) edit.putLong("doneOn:$id", day) else edit.remove("doneOn:$id")
+        if (day >= 0) edit.putInt("finished:$day", (prefs.getInt("finished:$day", 0) + if (isDone) 1 else -1).coerceAtLeast(0))
+        edit.apply()
+    }
+
+    fun finishedOn(day: LocalDate): Int = prefs.getInt("finished:${day.toEpochDay()}", 0)
 
     fun deleteTodos(ids: Set<String>) {
         todos = todos.filter { it.id !in ids }
         val edit = prefs.edit().putStringSet("todosDone", todosDone - ids)
-        ids.forEach { edit.remove("due:$it") }
+        ids.forEach { edit.remove("due:$it").remove("doneOn:$it") }
         edit.apply()
     }
 
@@ -91,6 +103,32 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("sidewaysClock", true)
         set(value) = prefs.edit().putBoolean("sidewaysClock", value).apply()
 
+    // --- Home page ---
+
+    fun appFor(gesture: Gesture): String? = prefs.getString("gesture:$gesture", null)
+    fun setAppFor(gesture: Gesture, key: String?) = prefs.edit().putString("gesture:$gesture", key).apply()
+
+    fun shows(extra: HomeExtra): Boolean = prefs.getBoolean("extra:$extra", true)
+    fun setShown(extra: HomeExtra, shown: Boolean) = prefs.edit().putBoolean("extra:$extra", shown).apply()
+
+    // --- Backup ---
+
+    /** Leaves out what only means something on this phone right now. */
+    fun backup(): String = encodeBackup(prefs.all - setOf("focusEnd", "calendar"))
+
+    /** Replaces everything. */
+    fun restore(saved: Map<String, Any>) {
+        val edit = prefs.edit().clear()
+        for ((key, value) in saved) when (value) {
+            is String -> edit.putString(key, value)
+            is Boolean -> edit.putBoolean(key, value)
+            is Int -> edit.putInt(key, value)
+            is Long -> edit.putLong(key, value)
+            is Set<*> -> edit.putStringSet(key, value.map { "$it" }.toSet())
+        }
+        edit.apply()
+    }
+
     // --- Phone calendar ---
 
     /** Whether the calendar page adds events rather than to-dos. */
@@ -120,6 +158,34 @@ class Settings(context: Context) {
             return prefs.getInt("quoteSeed", 0)
         }
 
+    /** The user's own quotes and the ones they kept. */
+    var keptQuotes: List<Item>
+        get() = decodeItems(prefs.getString("keptQuotes", "")!!)
+        set(value) = prefs.edit().putString("keptQuotes", encodeItems(value)).apply()
+
+    var quoteTurn: Int
+        get() = prefs.getInt("quoteTurn", 0)
+        set(value) = prefs.edit().putInt("quoteTurn", value).apply()
+
+    /** The kept quote being shown, or null while it is one from the book. */
+    var keptQuoteShown: String?
+        get() = prefs.getString("keptQuoteShown", null)
+        set(value) = prefs.edit().putString("keptQuoteShown", value).apply()
+
+    // --- Weekly review ---
+
+    fun reviewOf(monday: LocalDate): String = prefs.getString("review:${monday.toEpochDay()}", "")!!
+
+    fun setReview(monday: LocalDate, text: String) =
+        prefs.edit().putString("review:${monday.toEpochDay()}", text.ifEmpty { null }).apply()
+
+    /** Gives everyone the weekly review page once. It can be deleted like any other. */
+    fun addWeekPage() {
+        if (prefs.getBoolean("weekPageAdded", false)) return
+        if (pages.size < MAX_CUSTOM_PAGES) pages += Item("week", "week")
+        prefs.edit().putBoolean("weekPageAdded", true).apply()
+    }
+
     // --- Pages the user adds. Everyone starts with a calendar and a quote page. ---
 
     var pages: List<Item>
@@ -131,6 +197,7 @@ class Settings(context: Context) {
         val first = when (page) {
             "calendar" -> "calendar\tcalendar"
             "quotes" -> "quotes\tquote"
+            "week" -> "week\treview"
             else -> ""
         }
         return decodeItems(prefs.getString("page:$page", first)!!)

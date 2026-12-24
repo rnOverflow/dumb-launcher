@@ -30,7 +30,10 @@ class LookTest {
     }
 
     @Test fun `a look survives saving`() =
-        Look(false, 212.5f, 0.4f).let { assertEquals(it, Look.decode(it.encode())) }
+        Look(false, 212.5f, 0.4f, serif = true).let { assertEquals(it, Look.decode(it.encode())) }
+
+    @Test fun `a look saved by an older version still opens`() =
+        assertEquals(Look(false, 212.5f, 0.4f, serif = false), Look.decode("false|212.5|0.4"))
 
     @Test fun `the day has four parts and night lasts past midnight`() = assertEquals(
         listOf(DayPart.NIGHT, DayPart.NIGHT, DayPart.MORNING, DayPart.AFTERNOON, DayPart.EVENING, DayPart.NIGHT),

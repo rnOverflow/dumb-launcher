@@ -144,6 +144,14 @@
                 android:textColor="@color/soft" />
 
             <TextView
+                android:id="@+id/optionsLink"
+                style="@style/Link"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:text="@string/settings" />
+
+            <TextView
                 android:id="@+id/arrangeDone"
                 style="@style/Link"
                 android:layout_width="wrap_content"

@@ -28,13 +28,30 @@ class QuoteBook(private val whole: List<String>, private val starts: List<String
     }
 }
 
+/** One quote in four is one the user added or kept, each in turn. Null means: take the next one from the book. */
+fun keptIndex(turn: Int, count: Int): Int? = if (count == 0 || turn % 4 != 0) null else (turn / 4) % count
+
 class Quotes(private val context: Context, private val settings: Settings) {
     private val book by lazy { QuoteBook(lines(R.raw.quotes), lines(R.raw.quote_starts), lines(R.raw.quote_ends)) }
 
-    val current: String get() = book.quote(settings.quoteSeed, settings.quoteIndex)
+    val current: String get() = settings.keptQuoteShown ?: book.quote(settings.quoteSeed, settings.quoteIndex)
 
     fun next() {
-        settings.quoteIndex += 1
+        val kept = settings.keptQuotes
+        settings.quoteTurn += 1
+        val index = keptIndex(settings.quoteTurn, kept.size)
+        settings.keptQuoteShown = index?.let { kept[it].name }
+        if (index == null) settings.quoteIndex += 1
+    }
+
+    /** The current quote among the kept ones, which are saved on one line. */
+    private fun keptCurrent() = current.replace('\n', ' ').let { text -> settings.keptQuotes.find { it.name == text } }
+
+    val isKept get() = keptCurrent() != null
+
+    fun toggleKept() {
+        val kept = keptCurrent()
+        settings.keptQuotes = if (kept == null) settings.keptQuotes + Item(newId(), current) else settings.keptQuotes - kept
     }
 
     /** Draws the current quote as the lock screen wallpaper. Slow, so keep it off the main thread. */

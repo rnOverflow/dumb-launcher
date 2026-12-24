@@ -12,6 +12,7 @@ import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Rect
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -27,6 +28,7 @@ import android.text.style.ForegroundColorSpan
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.ScaleGestureDetector
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -51,9 +53,11 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager.widget.PagerAdapter
 import androidx.viewpager.widget.ViewPager
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.TextStyle
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -61,7 +65,7 @@ import kotlin.math.abs
 
 private const val WAIT_SECONDS = 10
 private const val HOME = 2
-private const val MAX_CUSTOM_PAGES = 6
+const val MAX_CUSTOM_PAGES = 6
 private val FIXED_PAGES = listOf(
     R.id.focus to R.string.focus,
     R.id.tracker to R.string.tracker,
@@ -163,7 +167,12 @@ class MainActivity : ComponentActivity() {
             val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, 0)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
             findViewById<TextView>(R.id.battery).text = getString(R.string.battery, level * 100 / scale)
+            findViewById<DotsView>(R.id.batteryDots).showPercent(level * 100 / scale)
         }
+    }
+
+    private val minuteReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = refreshDay()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -235,6 +244,7 @@ class MainActivity : ComponentActivity() {
             )
             setOnClickListener { startActivity(Intent(this@MainActivity, LookActivity::class.java)) }
         }
+        findViewById<View>(R.id.optionsLink).setOnClickListener { startActivity(Intent(this, OptionsActivity::class.java)) }
         search.doAfterTextChanged { refreshDrawer() }
         search.setOnEditorActionListener { _, _, _ ->
             drawerAdapter.apps.firstOrNull()?.let(::open)
@@ -254,6 +264,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        registerReceiver(minuteReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
+        refreshExtras()
         findViewById<View>(R.id.setDefault).visibility = if (isDefault()) View.GONE else View.VISIBLE
         // It may be a new day, or a new part of it.
         (application as LauncherApplication).updateLook()
@@ -266,6 +278,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         unregisterReceiver(batteryReceiver)
+        unregisterReceiver(minuteReceiver)
         focusPage.pause()
         customPages.stopListening()
         // Android rebuilds the screen when the wallpaper's colours change: stay on the same page then.
@@ -275,6 +288,7 @@ class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(config: Configuration) {
         super.onConfigurationChanged(config)
         arrangeFor(config)
+        refreshExtras()
         customPages.refit()
     }
 
@@ -489,6 +503,7 @@ class MainActivity : ComponentActivity() {
                 else -> null
             },
             if (focused > 0) getString(R.string.you_focused, focusedFor) else null,
+            if (isReviewDue(today)) getString(R.string.review_time) else null,
         )
         val text = SpannableString(sentences.joinToString(" "))
         for (part in left + if (focused > 0) listOf(focusedFor) else emptyList()) {
@@ -496,6 +511,39 @@ class MainActivity : ComponentActivity() {
             text.setSpan(ForegroundColorSpan(tint(R.color.light)), from, from + part.length, 0)
         }
         findViewById<TextView>(R.id.summary).text = text
+    }
+
+    /** On Sundays, until the week's line is written. */
+    private fun isReviewDue(today: LocalDate) = today.dayOfWeek == DayOfWeek.SUNDAY &&
+        settings.pages.any { page -> settings.blocksOf(page.id).any { it.name == "review" } } &&
+        settings.reviewOf(mondayOf(today)).isEmpty()
+
+    /** What the user chose in settings: the small extras, and whether the clock and date can be tapped. */
+    private fun refreshExtras() {
+        // On a small screen or with large text, the greeting and the apps need the room more.
+        val room = resources.configuration.run { screenHeightDp / fontScale }
+        val fits = room >= if (isWide) 330 else 560
+        fun show(id: Int, extra: HomeExtra, fits: Boolean) {
+            findViewById<View>(id).visibility = if (fits && settings.shows(extra)) View.VISIBLE else View.GONE
+        }
+        show(R.id.batteryDots, HomeExtra.BATTERY, fits)
+        show(R.id.week, HomeExtra.WEEK, fits && (!isWide || room >= 400))
+        show(R.id.dayBar, HomeExtra.DAY, fits)
+        for ((id, gesture) in listOf(R.id.homeTime to Gesture.CLOCK, R.id.date to Gesture.DATE)) {
+            findViewById<View>(id).apply {
+                setOnClickListener { openFor(gesture) }
+                isClickable = settings.appFor(gesture) != null
+            }
+        }
+        refreshDay()
+    }
+
+    private fun refreshDay() {
+        val percent = dayPercent(LocalTime.now())
+        val today = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+        findViewById<TextView>(R.id.dayGone).text = getString(R.string.day_gone, percent, today)
+        findViewById<DayBarView>(R.id.dayLine).percent = percent
+        findViewById<View>(R.id.week).invalidate()
     }
 
     /** Keeps a few words together on one line. */
@@ -542,6 +590,11 @@ class MainActivity : ComponentActivity() {
 
     private fun open(app: App) {
         if (app.key in settings.slow) startWait(app) else launch(app)
+    }
+
+    /** Does nothing if no app was chosen for it, or that app is gone. */
+    private fun openFor(gesture: Gesture) {
+        installed?.find { it.key == settings.appFor(gesture) }?.let(::open)
     }
 
     private fun launch(app: App) = report(apps.open(app))
@@ -693,6 +746,11 @@ class MainActivity : ComponentActivity() {
                 show(arrange)
             }
 
+            override fun onDoubleTap(event: MotionEvent): Boolean {
+                if (onHome() && !isOnButton(pages, event)) openFor(Gesture.DOUBLE_TAP)
+                return false
+            }
+
             override fun onFling(start: MotionEvent?, end: MotionEvent, vx: Float, vy: Float): Boolean {
                 if (!canSwipe || abs(vy) < abs(vx)) return false
                 val next = when {
@@ -705,6 +763,37 @@ class MainActivity : ComponentActivity() {
                 return false
             }
         })
+    }
+
+    private val pinches by lazy {
+        ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            private var scale = 1f
+
+            override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                scale = 1f
+                canSwipe = false // Two fingers moving apart are not a swipe up.
+                return onHome()
+            }
+
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                scale *= detector.scaleFactor
+                val gesture = if (scale < 0.75f) Gesture.PINCH_IN else if (scale > 1.33f) Gesture.PINCH_OUT else return true
+                if (!swallowTouch) {
+                    cancelTouch()
+                    openFor(gesture)
+                }
+                return true
+            }
+        }).apply { isQuickScaleEnabled = false } // Else a double tap could count as a pinch.
+    }
+
+    /** Whether a touch is on something that reacts to taps itself. */
+    private fun isOnButton(view: View, event: MotionEvent): Boolean {
+        val area = Rect()
+        if (view.visibility != View.VISIBLE || !view.getGlobalVisibleRect(area)) return false
+        if (!area.contains(event.rawX.toInt(), event.rawY.toInt())) return false
+        if (view.isClickable) return true
+        return view is ViewGroup && (0 until view.childCount).any { isOnButton(view.getChildAt(it), event) }
     }
 
     /** Drops the rest of this touch, so lifting the finger doesn't also press something. */
@@ -727,6 +816,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         gestures.onTouchEvent(event)
+        pinches.onTouchEvent(event)
         return if (swallowTouch) true else super.dispatchTouchEvent(event)
     }
 }

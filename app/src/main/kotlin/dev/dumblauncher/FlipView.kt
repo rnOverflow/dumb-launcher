@@ -18,12 +18,12 @@ class FlipView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
     private val card = Paint(Paint.ANTI_ALIAS_FLAG)
     private val digits = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        typeface = if (palette.look.serif) Typeface.create("serif", Typeface.BOLD) else Typeface.create("sans-serif-medium", Typeface.NORMAL)
         color = palette.accent
     }
     private val split = Paint().apply { color = palette.back }
-    private val top = mix(palette.back, palette.text, 0.13f)
-    private val bottom = mix(palette.back, palette.text, 0.1f)
+    private var top = mix(palette.back, palette.text, 0.13f)
+    private var bottom = mix(palette.back, palette.text, 0.1f)
     private val box = RectF()
 
     private var old = listOf("", "")
@@ -35,6 +35,14 @@ class FlipView(context: Context, attrs: AttributeSet?) : View(context, attrs) {
             turn = it.animatedValue as Float
             invalidate()
         }
+    }
+
+    fun paint(back: Int, card: Int, text: Int) {
+        split.color = back
+        top = card
+        bottom = mix(back, card, 0.8f)
+        digits.color = text
+        invalidate()
     }
 
     fun show(left: String, right: String) {

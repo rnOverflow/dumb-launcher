@@ -27,6 +27,7 @@ class LauncherApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        settings.addWeekPage()
         updateLook()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
