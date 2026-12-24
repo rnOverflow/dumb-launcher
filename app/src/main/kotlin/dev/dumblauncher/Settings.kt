@@ -4,6 +4,7 @@ import android.content.Context
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlin.random.Random
 
 /** Everything the user has chosen or logged, kept on the phone only. */
 class Settings(context: Context) {
@@ -55,8 +56,57 @@ class Settings(context: Context) {
 
     fun deleteTodos(ids: Set<String>) {
         todos = todos.filter { it.id !in ids }
-        prefs.edit().putStringSet("todosDone", todosDone - ids).apply()
+        val edit = prefs.edit().putStringSet("todosDone", todosDone - ids)
+        ids.forEach { edit.remove("due:$it") }
+        edit.apply()
     }
+
+    /** The day a to-do is for, or null for any day. */
+    fun dueOf(id: String): Long? = if (prefs.contains("due:$id")) prefs.getLong("due:$id", 0) else null
+
+    fun setDue(id: String, day: Long?) =
+        prefs.edit().apply { if (day == null) remove("due:$id") else putLong("due:$id", day) }.apply()
+
+    // --- Quotes ---
+
+    var lockQuotes: Boolean
+        get() = prefs.getBoolean("lockQuotes", true)
+        set(value) = prefs.edit().putBoolean("lockQuotes", value).apply()
+
+    var quoteIndex: Int
+        get() = prefs.getInt("quoteIndex", 0)
+        set(value) = prefs.edit().putInt("quoteIndex", value).apply()
+
+    /** Fixes this phone's own shuffled order. */
+    val quoteSeed: Int
+        get() {
+            if (!prefs.contains("quoteSeed")) prefs.edit().putInt("quoteSeed", Random.nextInt(1_000_000)).apply()
+            return prefs.getInt("quoteSeed", 0)
+        }
+
+    // --- Pages the user adds. Everyone starts with a calendar and a quote page. ---
+
+    var pages: List<Item>
+        get() = decodeItems(prefs.getString("pages", "calendar\tcalendar\nquotes\tquotes")!!)
+        set(value) = prefs.edit().putString("pages", encodeItems(value)).apply()
+
+    /** The blocks on a page. A block's name is its type. */
+    fun blocksOf(page: String): List<Item> {
+        val first = when (page) {
+            "calendar" -> "calendar\tcalendar"
+            "quotes" -> "quotes\tquote"
+            else -> ""
+        }
+        return decodeItems(prefs.getString("page:$page", first)!!)
+    }
+
+    fun setBlocks(page: String, blocks: List<Item>) =
+        prefs.edit().putString("page:$page", encodeItems(blocks)).apply()
+
+    fun blockNote(id: String): String = prefs.getString("note:$id", "")!!
+
+    fun setBlockNote(id: String, text: String) =
+        prefs.edit().putString("note:$id", text.ifEmpty { null }).apply()
 
     // --- Notes ---
 

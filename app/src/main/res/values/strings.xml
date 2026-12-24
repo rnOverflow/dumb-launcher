@@ -62,6 +62,33 @@
     <string name="focus_over">Focus session done</string>
     <string name="summary_todos">%1$d to do</string>
     <string name="summary_habits">%1$d of %2$d habits</string>
+    <string name="today">today</string>
+    <string name="tomorrow">tomorrow</string>
+    <string name="overdue">overdue</string>
+    <string name="set_date">Set date</string>
+    <string name="no_date">No date</string>
+    <string name="add_for_day">add for %1$s</string>
+    <string name="nothing_planned">Nothing planned.</string>
+    <string name="day_with_work">%1$s, has work</string>
+    <string name="add_page">Add a page</string>
+    <string name="new_page">Name your new page</string>
+    <string name="edit_page">edit</string>
+    <string name="add_to_page">Add to this page</string>
+    <string name="add_block">+ add to this page</string>
+    <string name="rename_page">rename page</string>
+    <string name="delete_page">delete page</string>
+    <string name="delete_page_question">Delete this page and everything on it? Your to-dos stay.</string>
+    <string name="delete_note">Delete this note?</string>
+    <string name="calendar">Calendar</string>
+    <string name="quotes">Quotes</string>
+    <string name="note">Note</string>
+    <string name="app_widget">Widget from an app</string>
+    <string name="widget_gone">This widget is no longer available</string>
+    <string name="move_up">Move up</string>
+    <string name="remove_block">Remove</string>
+    <string name="tap_for_next">Tap the quote for another.</string>
+    <string name="lock_on">new quote on every lock: on</string>
+    <string name="lock_off">new quote on every lock: off</string>
     <string-array name="colors">
         <item>White</item>
         <item>Green</item>

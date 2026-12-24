@@ -2,7 +2,6 @@ package dev.dumblauncher
 
 import android.app.AlertDialog
 import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -10,8 +9,6 @@ import android.widget.TextView
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
-import java.time.temporal.WeekFields
 import java.util.Locale
 
 private val COLORS = listOf(R.color.light, R.color.sage, R.color.sky, R.color.lilac, R.color.rose, R.color.sand)
@@ -64,6 +61,7 @@ class TrackerPage(
             }
         }
         activity.refreshSummary()
+        activity.refreshPages()
     }
 
     private fun addCard(name: String, stats: String, color: Int, shadeOf: (Long) -> Int): View {
@@ -145,52 +143,21 @@ class HabitEditor(
     }
 
     private fun showCalendar(today: LocalDate, done: Set<Long>, color: Int) {
-        val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek
-        calendar.removeAllViews()
-        val names = newWeek()
-        for (i in 0L..6L) {
-            newDay(names).text = firstDay.plus(i).getDisplayName(TextStyle.NARROW, Locale.getDefault())
-        }
-        var date = gridStart(month.atDay(1), 1, firstDay)
-        while (date <= month.atEndOfMonth()) {
-            val week = newWeek()
-            repeat(7) {
-                val day = date
-                val cell = newDay(week)
-                if (YearMonth.from(day) == month) {
-                    val isDone = day.toEpochDay() in done
-                    cell.text = String.format(Locale.getDefault(), "%d", day.dayOfMonth)
-                    if (isDone) {
-                        cell.background = activity.circle(color, true)
-                        cell.setTextColor(activity.getColor(R.color.black))
-                    } else if (day <= today) {
-                        cell.setTextColor(activity.getColor(R.color.light))
-                    } else {
-                        cell.setTextColor(activity.getColor(R.color.line))
-                    }
-                    if (day <= today) {
-                        val fullDate = day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
-                        cell.contentDescription = activity.describe(fullDate, isDone)
-                        cell.setOnClickListener {
-                            settings.toggleDay(habit.id, day.toEpochDay())
-                            refresh()
-                        }
-                    }
+        activity.showMonth(calendar, month) { cell, day ->
+            val isDone = day.toEpochDay() in done
+            if (isDone) cell.background = activity.circle(color, true)
+            cell.setTextColor(
+                activity.getColor(if (isDone) R.color.black else if (day <= today) R.color.light else R.color.line),
+            )
+            if (day <= today) {
+                val fullDate = day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))
+                cell.contentDescription = activity.describe(fullDate, isDone)
+                cell.setOnClickListener {
+                    settings.toggleDay(habit.id, day.toEpochDay())
+                    refresh()
                 }
-                date = date.plusDays(1)
             }
         }
-    }
-
-    private fun newWeek() = LinearLayout(activity).also {
-        calendar.addView(it, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-    }
-
-    /** A day, centred in its share of the row so its circle stays round. */
-    private fun newDay(week: LinearLayout): TextView {
-        val slot = activity.layoutInflater.inflate(R.layout.calendar_day, week, false)
-        week.addView(slot)
-        return slot.findViewById(R.id.dayNumber)
     }
 
     private fun confirmDelete() {
