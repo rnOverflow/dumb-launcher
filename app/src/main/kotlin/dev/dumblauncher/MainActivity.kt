@@ -520,14 +520,15 @@ class MainActivity : ComponentActivity() {
 
     /** What the user chose in settings: the small extras, and whether the clock and date can be tapped. */
     private fun refreshExtras() {
-        fun show(id: Int, extra: HomeExtra) {
-            findViewById<View>(id).visibility = if (settings.shows(extra)) View.VISIBLE else View.GONE
+        // On a small screen or with large text, the greeting and the apps need the room more.
+        val room = resources.configuration.run { screenHeightDp / fontScale }
+        val fits = room >= if (isWide) 330 else 560
+        fun show(id: Int, extra: HomeExtra, fits: Boolean) {
+            findViewById<View>(id).visibility = if (fits && settings.shows(extra)) View.VISIBLE else View.GONE
         }
-        show(R.id.batteryDots, HomeExtra.BATTERY)
-        show(R.id.week, HomeExtra.WEEK)
-        // A small phone on its side has no height left for it.
-        if (isWide && resources.configuration.screenHeightDp < 400) findViewById<View>(R.id.week).visibility = View.GONE
-        show(R.id.dayBar, HomeExtra.DAY)
+        show(R.id.batteryDots, HomeExtra.BATTERY, fits)
+        show(R.id.week, HomeExtra.WEEK, fits && (!isWide || room >= 400))
+        show(R.id.dayBar, HomeExtra.DAY, fits)
         for ((id, gesture) in listOf(R.id.homeTime to Gesture.CLOCK, R.id.date to Gesture.DATE)) {
             findViewById<View>(id).apply {
                 setOnClickListener { openFor(gesture) }
