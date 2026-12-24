@@ -56,6 +56,7 @@ class Quotes(private val context: Context, private val settings: Settings) {
         val text = StaticLayout.Builder.obtain(quote, 0, quote.length, paint, (width * 0.8f).toInt())
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(0f, 1.25f)
+            .setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED)
             .build()
         // Below the clock and a few notifications, above the fingerprint reader and shortcuts.
         canvas.translate(width * 0.1f, height * 0.73f - text.height / 2f)
