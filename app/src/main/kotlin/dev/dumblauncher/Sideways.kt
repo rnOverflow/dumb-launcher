@@ -8,11 +8,21 @@ import android.hardware.SensorManager
 import android.os.Handler
 import android.os.Looper
 import kotlin.math.abs
+import kotlin.math.log10
 
 /** Standing or held on its long edge. Lying flat doesn't count: then there is no telling which way it points. */
 fun isSideways(x: Float, y: Float) = abs(x) > 6.5f && abs(y) < 5f
 
 fun isUpright(x: Float, y: Float) = abs(y) > 6.5f && abs(x) < 5f
+
+/**
+ * How bright the clock should be in a room of [lux]: a faint glow in the dark, like a phone's always-on screen,
+ * and just enough to read it in a lit room. Eyes judge light by its ratio, so this follows the logarithm.
+ */
+fun clockBrightness(lux: Float): Float {
+    val room = log10(lux.coerceIn(1f, 1000f)) / 3
+    return 0.02f + 0.28f * room * room
+}
 
 /** Reads which way the phone is held, and whether something covers its front. */
 class Tilt(context: Context, private val onChange: (x: Float, y: Float, covered: Boolean) -> Unit) : SensorEventListener {

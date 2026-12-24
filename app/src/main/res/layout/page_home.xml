@@ -44,7 +44,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp">
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical">
 
             <TextClock
                 android:id="@+id/date"
@@ -54,12 +55,47 @@
                 android:layout_weight="1"
                 android:textColor="@color/soft" />
 
+            <dev.dumblauncher.DotsView
+                android:id="@+id/batteryDots"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="12dp"
+                android:importantForAccessibility="no" />
+
             <TextView
                 android:id="@+id/battery"
                 style="@style/Text"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textColor="@color/soft" />
+        </LinearLayout>
+
+        <dev.dumblauncher.WeekView
+            android:id="@+id/week"
+            android:layout_width="match_parent"
+            android:layout_height="30dp"
+            android:layout_marginTop="16dp"
+            android:importantForAccessibility="no" />
+
+        <LinearLayout
+            android:id="@+id/dayBar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/dayGone"
+                style="@style/Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/soft"
+                android:textSize="14sp" />
+
+            <dev.dumblauncher.DayBarView
+                android:id="@+id/dayLine"
+                android:layout_width="match_parent"
+                android:layout_height="14dp" />
         </LinearLayout>
 
         <TextView

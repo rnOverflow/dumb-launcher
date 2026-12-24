@@ -1,6 +1,7 @@
 package dev.dumblauncher
 
 import android.content.Context
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
@@ -13,14 +14,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 
-/** What the user picks: light or dark, and a place on the colour wheel. No strength means plain. */
-data class Look(val dark: Boolean = true, val hue: Float = 0f, val strength: Float = 0f) {
-    fun encode() = "$dark|$hue|$strength"
+/** What the user picks: light or dark, a place on the colour wheel, and book lettering. No strength means plain. */
+data class Look(val dark: Boolean = true, val hue: Float = 0f, val strength: Float = 0f, val serif: Boolean = false) {
+    fun encode() = "$dark|$hue|$strength|$serif"
 
     companion object {
         fun decode(text: String): Look {
-            val (dark, hue, strength) = text.split("|")
-            return Look(dark.toBoolean(), hue.toFloat(), strength.toFloat())
+            val parts = text.split("|") // Looks saved before version 3.2 have no fourth part.
+            return Look(parts[0].toBoolean(), parts[1].toFloat(), parts[2].toFloat(), parts.getOrNull(3).toBoolean())
         }
     }
 }
@@ -121,6 +122,9 @@ var palette = Palette(Look())
 /** The current look's version of a colour resource. */
 fun tint(id: Int): Int = palette[id]
 
+/** The current look's typeface, for views that draw their own text. */
+val lettering: Typeface get() = if (palette.look.serif) Typeface.SERIF else Typeface.create("sans-serif-light", Typeface.NORMAL)
+
 /** Inflates a layout and gives it the current look. */
 fun LayoutInflater.build(layout: Int, parent: ViewGroup): View =
     inflate(layout, parent, false).also { applyLook(it) }
@@ -135,6 +139,7 @@ fun applyLook(view: View, colors: Map<Int, Int> = layoutColors(view.context)) {
         is RippleDrawable -> (background.mutate() as RippleDrawable).setColor(ColorStateList.valueOf(tint(R.color.press)))
     }
     if (view is TextView) {
+        if (palette.look.serif) view.typeface = Typeface.SERIF
         colors[view.currentTextColor]?.let(view::setTextColor)
         colors[view.currentHintTextColor]?.let(view::setHintTextColor)
     }

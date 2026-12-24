@@ -20,7 +20,10 @@ class LetterRail(context: Context, attrs: AttributeSet?) : View(context, attrs) 
         }
 
     private val density = resources.displayMetrics.density
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        if (palette.look.serif) typeface = lettering
+    }
     private var picked = -1
 
     /** Letters sit close together in the middle, and only spread out to fit. */

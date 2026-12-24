@@ -7,6 +7,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.graphics.Typeface
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
@@ -19,6 +20,7 @@ private const val CALENDAR = "calendar"
 private const val QUOTE = "quote"
 private const val NOTE = "note"
 private const val COUNTDOWN = "countdown"
+private const val REVIEW = "review"
 private const val APP_WIDGET = "app:"
 private const val REQUEST_BIND = 1
 private const val REQUEST_SET_UP = 2
@@ -123,6 +125,7 @@ class CustomPages(
         CALENDAR -> CalendarBlock(activity, settings, list).also { refreshes += it::refresh }.view
         QUOTE -> quoteView(list, refreshes)
         COUNTDOWN -> CountdownBlock(activity, settings, block.id, list).also { refreshes += it::refresh }.view
+        REVIEW -> ReviewBlock(activity, settings, list).also { refreshes += it::refresh }.view
         NOTE -> (activity.layoutInflater.build(R.layout.block_note, list) as EditText).apply {
             setText(settings.blockNote(block.id))
             doAfterTextChanged { settings.setBlockNote(block.id, it.toString()) }
@@ -134,11 +137,27 @@ class CustomPages(
         val view = activity.layoutInflater.build(R.layout.block_quote, list)
         val text = view.findViewById<TextView>(R.id.quoteText)
         val toggle = view.findViewById<TextView>(R.id.quoteLock)
-        val refresh = {
-            text.text = quotes.current
+        val keep = view.findViewById<TextView>(R.id.quoteKeep)
+        val mine = view.findViewById<LinearLayout>(R.id.myQuotes)
+        text.typeface = Typeface.create("serif", Typeface.ITALIC) // As on the lock screen.
+        lateinit var refresh: () -> Unit
+        refresh = {
+            text.text = activity.getString(R.string.quoted, quotes.current)
+            keep.setText(if (quotes.isKept) R.string.quote_kept else R.string.quote_keep)
+            mine.removeAllViews()
+            for (quote in settings.keptQuotes) {
+                val row = activity.layoutInflater.build(R.layout.my_quote, mine) as TextView
+                row.text = quote.name
+                row.setOnClickListener {
+                    activity.menu(quote.name, R.string.delete to { settings.keptQuotes -= quote; refresh() })
+                }
+                mine.addView(row)
+            }
             toggle.setText(if (settings.lockQuotes) R.string.lock_on else R.string.lock_off)
         }
         text.setOnClickListener { quotes.next(); refresh() }
+        keep.setOnClickListener { quotes.toggleKept(); refresh() }
+        view.findViewById<EditText>(R.id.addQuote).onSubmit { settings.keptQuotes += Item(newId(), it); refresh() }
         toggle.setOnClickListener {
             activity.setLockQuotes(!settings.lockQuotes)
             refresh()
@@ -154,6 +173,7 @@ class CustomPages(
         QUOTE -> activity.getString(R.string.quotes)
         NOTE -> activity.getString(R.string.note)
         COUNTDOWN -> activity.getString(R.string.countdowns)
+        REVIEW -> activity.getString(R.string.weekly_review)
         else -> manager.getAppWidgetInfo(widgetId(block))?.loadLabel(activity.packageManager)
             ?: activity.getString(R.string.widget_gone)
     }
@@ -164,6 +184,7 @@ class CustomPages(
         R.string.quotes to { add(pageId, QUOTE) },
         R.string.note to { add(pageId, NOTE) },
         R.string.countdowns to { add(pageId, COUNTDOWN) },
+        R.string.weekly_review to { add(pageId, REVIEW) },
         R.string.app_widget to { pickAppWidget(pageId) },
     )
 
