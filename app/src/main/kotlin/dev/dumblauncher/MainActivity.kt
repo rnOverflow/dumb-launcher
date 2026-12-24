@@ -288,6 +288,7 @@ class MainActivity : ComponentActivity() {
     override fun onConfigurationChanged(config: Configuration) {
         super.onConfigurationChanged(config)
         arrangeFor(config)
+        refreshExtras()
         customPages.refit()
     }
 
@@ -524,6 +525,8 @@ class MainActivity : ComponentActivity() {
         }
         show(R.id.batteryDots, HomeExtra.BATTERY)
         show(R.id.week, HomeExtra.WEEK)
+        // A small phone on its side has no height left for it.
+        if (isWide && resources.configuration.screenHeightDp < 400) findViewById<View>(R.id.week).visibility = View.GONE
         show(R.id.dayBar, HomeExtra.DAY)
         for ((id, gesture) in listOf(R.id.homeTime to Gesture.CLOCK, R.id.date to Gesture.DATE)) {
             findViewById<View>(id).apply {
