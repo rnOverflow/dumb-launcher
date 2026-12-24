@@ -4,6 +4,9 @@
     <!-- Only needed so "uninstall" in the app menu can open Android's own confirmation. -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
+    <!-- To show the phone's calendars, Google Calendar included, and add events. Asked for only on the calendar page. -->
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- To put quotes on the lock screen. -->
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- So a focus session can ring on time while the phone is locked. -->
