@@ -22,6 +22,21 @@ class Settings(context: Context) {
     fun rename(key: String, name: String) =
         prefs.edit().putString("name:$key", name.trim().ifEmpty { null }).apply()
 
+    var work: List<Work>
+        get() = decodeWork(prefs.getString("work", "")!!)
+        set(value) = prefs.edit().putString("work", encodeWork(value)).apply()
+
+    fun daysDone(id: String): Set<Long> =
+        prefs.getStringSet("log:$id", emptySet())!!.map { it.toLong() }.toSet()
+
+    fun toggleDay(id: String, day: Long) =
+        toggle("log:$id", prefs.getStringSet("log:$id", emptySet())!!, day.toString())
+
+    fun deleteWork(item: Work) {
+        work = work - item
+        prefs.edit().remove("log:${item.id}").apply()
+    }
+
     private fun toggle(pref: String, current: Set<String>, key: String) =
         prefs.edit().putStringSet(pref, if (key in current) current - key else current + key).apply()
 }

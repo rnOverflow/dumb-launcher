@@ -64,6 +64,7 @@ class DrawerAdapter(
 class ArrangeAdapter(private val onChange: (List<App>) -> Unit) : RecyclerView.Adapter<Row>() {
     private var chosen: List<App> = emptyList()
     private var others: List<App> = emptyList()
+    private lateinit var list: RecyclerView
 
     private val dragger = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(
         ItemTouchHelper.UP or ItemTouchHelper.DOWN, 0,
@@ -88,6 +89,7 @@ class ArrangeAdapter(private val onChange: (List<App>) -> Unit) : RecyclerView.A
     })
 
     fun attachTo(list: RecyclerView) {
+        this.list = list
         list.adapter = this
         dragger.attachToRecyclerView(list)
     }
@@ -125,6 +127,8 @@ class ArrangeAdapter(private val onChange: (List<App>) -> Unit) : RecyclerView.A
 
     private fun toggle(position: Int) {
         if (position == RecyclerView.NO_POSITION) return
+        // The list follows a moved row, which would push the chosen apps out of view.
+        val atTop = !list.canScrollVertically(-1)
         if (position < chosen.size) {
             val app = chosen[position]
             chosen = chosen - app
@@ -138,6 +142,7 @@ class ArrangeAdapter(private val onChange: (List<App>) -> Unit) : RecyclerView.A
             notifyItemMoved(position, chosen.size - 1)
             notifyItemChanged(chosen.size - 1)
         }
+        if (atTop) list.scrollToPosition(0)
         onChange(chosen)
     }
 }
