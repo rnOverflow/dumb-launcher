@@ -14,6 +14,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -141,6 +142,21 @@ class MainActivity : ComponentActivity() {
     }
 
     private val askForHomeRole = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {}
+
+    private val calendarPermission =
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
+            // After a second "no" Android stops asking, and only its settings can change it.
+            val blocked = answers.any { (name, allowed) -> !allowed && !shouldShowRequestPermissionRationale(name) }
+            if (answers.isNotEmpty() && blocked) {
+                Toast.makeText(this, R.string.allow_calendar, Toast.LENGTH_LONG).show()
+                startActivity(
+                    Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)),
+                )
+            }
+            refreshPages()
+        }
+
+    fun askForCalendar() = calendarPermission.launch(PhoneCalendar.PERMISSIONS)
 
     private val batteryReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {

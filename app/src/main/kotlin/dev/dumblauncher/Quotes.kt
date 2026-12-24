@@ -49,13 +49,14 @@ class Quotes(private val context: Context, private val settings: Settings) {
         canvas.drawColor(tint(R.color.black))
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
             color = tint(R.color.light)
-            typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
+            typeface = Typeface.create("serif", Typeface.ITALIC)
             textSize = width * 0.068f
         }
-        val quote = current
+        val quote = "“$current”"
         val text = StaticLayout.Builder.obtain(quote, 0, quote.length, paint, (width * 0.8f).toInt())
             .setAlignment(Layout.Alignment.ALIGN_CENTER)
             .setLineSpacing(0f, 1.25f)
+            .setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_BALANCED)
             .build()
         // Below the clock and a few notifications, above the fingerprint reader and shortcuts.
         canvas.translate(width * 0.1f, height * 0.73f - text.height / 2f)
