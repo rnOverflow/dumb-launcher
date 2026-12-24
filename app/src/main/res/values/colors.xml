@@ -5,4 +5,11 @@
     <color name="soft">#96938C</color>
     <color name="line">#262523</color>
     <color name="press">#1AEDEBE6</color>
+    <color name="empty">#1D1C1B</color>
+    <color name="dot">#4A4845</color>
+    <color name="sage">#8FC79A</color>
+    <color name="sky">#8DB8DE</color>
+    <color name="lilac">#B7A5DE</color>
+    <color name="rose">#DE9FA8</color>
+    <color name="sand">#DDBE8A</color>
 </resources>
