@@ -139,6 +139,13 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/clock_now" />
+
+            <TextView
+                android:id="@+id/moreOptions"
+                style="@style/Link"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/more_options" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

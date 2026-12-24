@@ -5,7 +5,12 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.os.BatteryManager
 import android.os.Bundle
 import android.text.format.DateFormat
@@ -18,9 +23,11 @@ import androidx.core.view.WindowInsetsControllerCompat
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.abs
 
 const val AUTOMATIC = "automatic"
 private const val MINUTES_ON_BATTERY = 10
+private const val FIRST_GUESS_LUX = 10f // Until the light sensor answers, or for good if there is none.
 
 /** The flip clock, shown over the lock screen while the phone stands on its side. Tap to close. */
 class ClockActivity : Activity() {
@@ -47,20 +54,42 @@ class ClockActivity : Activity() {
         }
     }
 
+    private val sensors by lazy { getSystemService(SensorManager::class.java) }
+
+    /** Follows the light in the room, but not every flicker of it. */
+    private val roomLight = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            val wanted = clockBrightness(event.values[0])
+            val now = window.attributes.screenBrightness
+            if (abs(wanted - now) > now * 0.15f) {
+                window.attributes = window.attributes.apply { screenBrightness = wanted }
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
-        setTheme(if (palette.look.dark) R.style.Theme_Dumb else R.style.Theme_Dumb_Light)
+        setTheme(R.style.Theme_Dumb)
         super.onCreate(savedInstanceState)
         app.clock = this
         wasSideways = isAutomatic
         setContentView(R.layout.clock)
         flip = findViewById(R.id.flip)
-        window.setBackgroundDrawable(ColorDrawable(tint(R.color.black)))
+        window.setBackgroundDrawable(ColorDrawable(Color.BLACK))
         val root = findViewById<View>(R.id.clockRoot)
         applyLook(root)
+        // Always black and softly lit, even with a light look: it may stand beside a bed all night.
+        root.setBackgroundColor(Color.BLACK)
+        val colors = Palette(palette.look.copy(dark = true))
+        flip.paint(Color.BLACK, mix(Color.BLACK, colors.text, 0.1f), mix(Color.BLACK, colors.accent, 0.8f))
+        for (id in listOf(R.id.clockDate, R.id.clockBattery)) {
+            findViewById<TextView>(id).setTextColor(mix(Color.BLACK, colors.text, 0.55f))
+        }
         root.setOnClickListener { finish() }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply {
-            screenBrightness = 0.25f
+            screenBrightness = clockBrightness(FIRST_GUESS_LUX)
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -74,6 +103,9 @@ class ClockActivity : Activity() {
         super.onStart()
         registerReceiver(everyMinute, IntentFilter(Intent.ACTION_TIME_TICK))
         tilt.start()
+        sensors.getDefaultSensor(Sensor.TYPE_LIGHT)?.let {
+            sensors.registerListener(roomLight, it, SensorManager.SENSOR_DELAY_NORMAL)
+        }
         refresh()
     }
 
@@ -81,6 +113,7 @@ class ClockActivity : Activity() {
         super.onStop()
         unregisterReceiver(everyMinute)
         tilt.stop()
+        sensors.unregisterListener(roomLight)
     }
 
     override fun onDestroy() {

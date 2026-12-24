@@ -26,9 +26,31 @@
         android:textSize="13sp" />
 
     <TextView
-        android:id="@+id/quoteLock"
+        android:id="@+id/quoteKeep"
         style="@style/Link"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp" />
+
+    <TextView
+        android:id="@+id/quoteLock"
+        style="@style/Link"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp" />
+
+    <EditText
+        android:id="@+id/addQuote"
+        style="@style/Field"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:layout_marginTop="12dp"
+        android:hint="@string/add_quote"
+        android:maxLength="120" />
+
+    <LinearLayout
+        android:id="@+id/myQuotes"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical" />
 </LinearLayout>

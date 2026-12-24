@@ -3,6 +3,7 @@ package dev.dumblauncher
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.Typeface
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
@@ -17,10 +18,11 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private class Mood(val name: Int, val hue: Float, val strength: Float)
+private class Mood(val name: Int, val hue: Float, val strength: Float, val serif: Boolean = false)
 
 private val MOODS = listOf(
     Mood(R.string.mood_plain, 0f, 0f),
+    Mood(R.string.mood_paper, 0f, 0f, serif = true),
     Mood(R.string.mood_calm, 208f, 0.6f),
     Mood(R.string.mood_focused, 150f, 0.55f),
     Mood(R.string.mood_energetic, 16f, 0.9f),
@@ -60,12 +62,13 @@ class LookActivity : ComponentActivity() {
         }
         val moods = findViewById<LinearLayout>(R.id.lookMoods)
         for (mood in MOODS) {
-            addChoice(moods, mood.name, mood) { change(look.copy(hue = mood.hue, strength = mood.strength)) }
+            addChoice(moods, mood.name, mood) { change(look.copy(hue = mood.hue, strength = mood.strength, serif = mood.serif)) }
         }
         findViewById<View>(R.id.lookDark).setOnClickListener { change(look.copy(dark = true)) }
         findViewById<View>(R.id.lookLight).setOnClickListener { change(look.copy(dark = false)) }
         findViewById<View>(R.id.lookDone).setOnClickListener { finish() }
         findViewById<View>(R.id.clockNow).setOnClickListener { startActivity(Intent(this, ClockActivity::class.java)) }
+        findViewById<View>(R.id.moreOptions).setOnClickListener { startActivity(Intent(this, OptionsActivity::class.java)) }
         findViewById<View>(R.id.clockToggle).setOnClickListener {
             settings.sidewaysClock = !settings.sidewaysClock
             repaint()
@@ -123,7 +126,7 @@ class LookActivity : ComponentActivity() {
             for (i in 0 until choices.childCount) choices.getChildAt(i).let { it.isSelected = isPicked(it.tag) }
         }
         mark(R.id.lookParts) { it == part }
-        mark(R.id.lookMoods) { it is Mood && it.strength == look.strength && it.hue == look.hue }
+        mark(R.id.lookMoods) { it is Mood && it.strength == look.strength && it.hue == look.hue && it.serif == look.serif }
         findViewById<View>(R.id.lookDark).isSelected = look.dark
         findViewById<View>(R.id.lookLight).isSelected = !look.dark
         findViewById<TextView>(R.id.clockToggle).setText(
@@ -138,6 +141,11 @@ class LookActivity : ComponentActivity() {
 
         fun paint(view: View) {
             if (view is TextView) {
+                view.typeface = when {
+                    look.serif -> Typeface.SERIF
+                    view.id == R.id.lookTitle -> Typeface.create("sans-serif-thin", Typeface.NORMAL)
+                    else -> Typeface.create("sans-serif-light", Typeface.NORMAL)
+                }
                 view.setTextColor(
                     if (view.isSelected || view.id == R.id.lookTitle) colors.accent
                     else if (view.id == R.id.lookDone || view.id == R.id.lookQuestion) colors.text
