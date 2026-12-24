@@ -102,16 +102,11 @@
             android:text="@string/nothing_planned"
             android:textColor="@color/soft" />
 
-        <EditText
-            android:id="@+id/addForDay"
-            style="@style/Field"
-            android:layout_width="match_parent"
-            android:layout_height="60dp" />
-
         <LinearLayout
             android:id="@+id/addKinds"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
 
             <TextView
                 android:id="@+id/addAsEvent"
@@ -129,6 +124,12 @@
                 android:layout_marginEnd="16dp"
                 android:text="@string/kind_todo" />
         </LinearLayout>
+
+        <EditText
+            android:id="@+id/addForDay"
+            style="@style/Field"
+            android:layout_width="match_parent"
+            android:layout_height="60dp" />
 
         <TextView
             android:id="@+id/calendarLink"
