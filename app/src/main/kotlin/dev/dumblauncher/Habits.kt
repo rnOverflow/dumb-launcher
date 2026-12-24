@@ -22,6 +22,10 @@ fun shade(done: Int, total: Int): Int = if (total == 0) 0 else (done * 4 + total
 fun gridStart(today: LocalDate, weeks: Int, firstDay: DayOfWeek): LocalDate =
     today.with(TemporalAdjusters.previousOrSame(firstDay)).minusWeeks(weeks - 1L)
 
+/** To-dos due by today first, then undated ones, then later dates in order. */
+fun sortByDue(todos: List<Item>, today: Long, dueOf: (String) -> Long?): List<Item> =
+    todos.sortedBy { todo -> dueOf(todo.id)?.let { if (it <= today) it - today - 1 else it - today } ?: 0 }
+
 fun minutesText(minutes: Int): String = when {
     minutes < 60 -> "$minutes min"
     minutes % 60 == 0 -> "${minutes / 60} h"
