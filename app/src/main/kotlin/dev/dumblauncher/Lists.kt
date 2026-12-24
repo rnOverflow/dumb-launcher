@@ -28,24 +28,28 @@ class DrawerAdapter(
         private set
     private var hidden: Set<String> = emptySet()
     private var footer: String? = null
+    private var letters = false
 
-    fun show(apps: List<App>, hidden: Set<String>, footer: String?) {
+    fun show(apps: List<App>, hidden: Set<String>, footer: String?, letters: Boolean) {
         this.apps = apps
         this.hidden = hidden
         this.footer = footer
+        this.letters = letters
         notifyDataSetChanged()
     }
 
     override fun getItemCount() = apps.size + if (footer == null) 0 else 1
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Row(parent).apply {
-        action.visibility = View.GONE
+        action.textSize = 14f
+        action.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         handle.visibility = View.GONE
     }
 
     override fun onBindViewHolder(row: Row, position: Int) {
         val app = apps.getOrNull(position)
         row.name.text = app?.label ?: footer
+        row.action.text = if (letters && app != null && initial(position) != initial(position - 1)) initial(position) else ""
         row.name.textSize = if (app == null) 16f else 22f
         row.name.setTextColor(
             row.itemView.context.getColor(if (app == null || app.key in hidden) R.color.soft else R.color.light),
@@ -58,6 +62,8 @@ class DrawerAdapter(
             row.itemView.setOnLongClickListener { onMenu(app); true }
         }
     }
+
+    private fun initial(position: Int) = apps.getOrNull(position)?.label?.take(1)?.uppercase()
 }
 
 /** Chosen apps on top (draggable), everything else below with a "+". */

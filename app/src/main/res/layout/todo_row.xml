@@ -3,9 +3,9 @@
     style="@style/Text"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?android:selectableItemBackground"
+    android:background="@drawable/press"
     android:drawablePadding="18dp"
     android:gravity="center_vertical"
     android:minHeight="56dp"
     android:paddingVertical="8dp"
-    android:textSize="22sp" />
+    android:textSize="20sp" />

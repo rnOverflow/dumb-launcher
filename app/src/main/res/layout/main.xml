@@ -6,190 +6,54 @@
     android:background="@color/black">
 
     <LinearLayout
-        android:id="@+id/home"
+        android:id="@+id/pages"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingHorizontal="32dp"
-        android:paddingTop="48dp"
-        android:paddingBottom="16dp">
+        android:orientation="vertical">
 
-        <TextClock
-            style="@style/Text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-thin"
-            android:format12Hour="h:mm"
-            android:format24Hour="HH:mm"
-            android:textSize="76sp" />
+        <androidx.viewpager.widget.ViewPager
+            android:id="@+id/pager"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:overScrollMode="never">
+
+            <include
+                android:id="@+id/focus"
+                layout="@layout/page_focus"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <include
+                android:id="@+id/tracker"
+                layout="@layout/page_tracker"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <include
+                android:id="@+id/home"
+                layout="@layout/page_home"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <include
+                android:id="@+id/todo"
+                layout="@layout/page_todo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+
+            <include
+                android:id="@+id/notes"
+                layout="@layout/page_notes"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+        </androidx.viewpager.widget.ViewPager>
 
         <LinearLayout
+            android:id="@+id/dots"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp">
-
-            <TextClock
-                android:id="@+id/date"
-                style="@style/Text"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textColor="@color/soft" />
-
-            <TextView
-                android:id="@+id/battery"
-                style="@style/Text"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textColor="@color/soft" />
-        </LinearLayout>
-
-        <ScrollView
-            android:id="@+id/homeScroll"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginVertical="24dp"
-            android:layout_weight="1"
-            android:fillViewport="true"
-            android:overScrollMode="never"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/homeApps"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="vertical" />
-        </ScrollView>
-
-        <TextView
-            android:id="@+id/setDefault"
-            style="@style/Link"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/set_default"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-
-            <TextView
-                android:id="@+id/todayLink"
-                style="@style/Link"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_vertical|start"
-                android:text="@string/today" />
-
-            <TextView
-                android:id="@+id/allApps"
-                style="@style/Link"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:text="@string/all_apps" />
-
-            <TextView
-                android:id="@+id/trackerLink"
-                style="@style/Link"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center_vertical|end"
-                android:text="@string/tracker" />
-        </LinearLayout>
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/today"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingHorizontal="32dp"
-        android:paddingTop="48dp"
-        android:visibility="gone">
-
-        <TextView
-            style="@style/Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-thin"
-            android:text="@string/today"
-            android:textSize="44sp" />
-
-        <TextView
-            android:id="@+id/todayDate"
-            style="@style/Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:textColor="@color/soft" />
-
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="16dp"
-            android:layout_weight="1"
-            android:overScrollMode="never"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/todayList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
-
-        <EditText
-            android:id="@+id/addWork"
-            style="@style/Text"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:background="@null"
-            android:hint="@string/add_work"
-            android:imeOptions="actionDone|flagNoExtractUi"
-            android:importantForAutofill="no"
-            android:inputType="textCapSentences"
-            android:maxLength="80"
-            android:textColorHint="@color/soft"
-            android:textSize="22sp" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/tracker"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:paddingHorizontal="32dp"
-        android:paddingTop="48dp"
-        android:visibility="gone">
-
-        <TextView
-            style="@style/Text"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-thin"
-            android:text="@string/tracker"
-            android:textSize="44sp" />
-
-        <ScrollView
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_marginTop="16dp"
-            android:layout_weight="1"
-            android:overScrollMode="never"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/trackerList"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical" />
-        </ScrollView>
+            android:layout_height="40dp"
+            android:gravity="center" />
     </LinearLayout>
 
     <LinearLayout
@@ -288,6 +152,11 @@
             android:overScrollMode="never"
             android:paddingVertical="12dp" />
     </LinearLayout>
+
+    <include
+        android:id="@+id/editor"
+        layout="@layout/habit_editor"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/pause"

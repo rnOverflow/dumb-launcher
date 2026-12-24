@@ -26,13 +26,48 @@
     <string name="cancel">Cancel</string>
     <string name="drag_handle">Drag to reorder</string>
     <string name="battery">%1$d%%</string>
-    <string name="today">today</string>
-    <string name="tracker">tracker</string>
-    <string name="add_work">add daily work</string>
-    <string name="no_work">Nothing to track yet. Add your daily work on the today page.</string>
-    <string name="stats">%1$d day streak  ·  %2$d of last 30 days</string>
     <string name="done_state">done</string>
     <string name="not_done_state">not done</string>
     <string name="delete">Delete</string>
-    <string name="delete_work">Delete this and its whole history?</string>
+    <string name="tracker">tracker</string>
+    <string name="todo">to do</string>
+    <string name="notes">notes</string>
+    <string name="focus">focus</string>
+    <string name="home">home</string>
+    <string name="add_habit">add habit</string>
+    <string name="no_habits">Add a habit below to start.</string>
+    <string name="done_today">%1$d of %2$d done today</string>
+    <string name="all_habits">All habits</string>
+    <string name="active_days">%1$d active days  ·  best run %2$d</string>
+    <string name="streaks">streak %1$d  ·  best %2$d</string>
+    <string name="habit_name">habit name</string>
+    <string name="current_streak">streak</string>
+    <string name="best_streak">best</string>
+    <string name="total_days">total days</string>
+    <string name="tap_day">Tap a day to log it.</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="delete_this_habit">delete habit</string>
+    <string name="delete_habit">Delete this habit and its whole history?</string>
+    <string name="add_todo">add to-do</string>
+    <string name="all_clear">all clear</string>
+    <string name="left_to_do">%1$d left</string>
+    <string name="clear_done">clear done</string>
+    <string name="edit">Edit</string>
+    <string name="notes_hint">Write anything. It saves by itself.</string>
+    <string name="start">start</string>
+    <string name="stop">stop</string>
+    <string name="focused_today">today</string>
+    <string name="last_7_days">last 7 days</string>
+    <string name="focus_over">Focus session done</string>
+    <string name="summary_todos">%1$d to do</string>
+    <string name="summary_habits">%1$d of %2$d habits</string>
+    <string-array name="colors">
+        <item>White</item>
+        <item>Green</item>
+        <item>Blue</item>
+        <item>Purple</item>
+        <item>Pink</item>
+        <item>Sand</item>
+    </string-array>
 </resources>
