@@ -91,6 +91,18 @@ class Settings(context: Context) {
         get() = prefs.getBoolean("sidewaysClock", true)
         set(value) = prefs.edit().putBoolean("sidewaysClock", value).apply()
 
+    // --- Phone calendar ---
+
+    /** Whether the calendar page adds events rather than to-dos. */
+    var addEvents: Boolean
+        get() = prefs.getBoolean("addEvents", true)
+        set(value) = prefs.edit().putBoolean("addEvents", value).apply()
+
+    /** The calendar new events go to, or -1 for the main one. */
+    var calendar: Long
+        get() = prefs.getLong("calendar", -1)
+        set(value) = prefs.edit().putLong("calendar", value).apply()
+
     // --- Quotes ---
 
     var lockQuotes: Boolean
