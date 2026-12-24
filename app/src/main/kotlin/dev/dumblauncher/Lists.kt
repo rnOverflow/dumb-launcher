@@ -10,7 +10,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 
 class Row(parent: ViewGroup) : RecyclerView.ViewHolder(
-    LayoutInflater.from(parent.context).inflate(R.layout.row, parent, false),
+    LayoutInflater.from(parent.context).build(R.layout.row, parent),
 ) {
     val name: TextView = itemView.findViewById(R.id.name)
     val action: TextView = itemView.findViewById(R.id.action)
@@ -28,31 +28,27 @@ class DrawerAdapter(
         private set
     private var hidden: Set<String> = emptySet()
     private var footer: String? = null
-    private var letters = false
 
-    fun show(apps: List<App>, hidden: Set<String>, footer: String?, letters: Boolean) {
+    fun show(apps: List<App>, hidden: Set<String>, footer: String?) {
         this.apps = apps
         this.hidden = hidden
         this.footer = footer
-        this.letters = letters
         notifyDataSetChanged()
     }
 
     override fun getItemCount() = apps.size + if (footer == null) 0 else 1
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Row(parent).apply {
-        action.textSize = 14f
-        action.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        action.visibility = View.GONE
         handle.visibility = View.GONE
     }
 
     override fun onBindViewHolder(row: Row, position: Int) {
         val app = apps.getOrNull(position)
         row.name.text = app?.label ?: footer
-        row.action.text = if (letters && app != null && initial(position) != initial(position - 1)) initial(position) else ""
         row.name.textSize = if (app == null) 16f else 22f
         row.name.setTextColor(
-            row.itemView.context.getColor(if (app == null || app.key in hidden) R.color.soft else R.color.light),
+            tint(if (app == null || app.key in hidden) R.color.soft else R.color.light),
         )
         row.itemView.setOnClickListener { if (app == null) onFooter() else onOpen(app) }
         if (app == null) {
@@ -62,8 +58,6 @@ class DrawerAdapter(
             row.itemView.setOnLongClickListener { onMenu(app); true }
         }
     }
-
-    private fun initial(position: Int) = apps.getOrNull(position)?.label?.take(1)?.uppercase()
 }
 
 /** Chosen apps on top (draggable), everything else below with a "+". */
@@ -122,12 +116,11 @@ class ArrangeAdapter(private val onChange: (List<App>) -> Unit) : RecyclerView.A
 
     override fun onBindViewHolder(row: Row, position: Int) {
         val isChosen = position < chosen.size
-        val context = row.itemView.context
         val app = if (isChosen) chosen[position] else others[position - chosen.size]
         row.name.text = app.label
-        row.name.setTextColor(context.getColor(if (isChosen) R.color.light else R.color.soft))
+        row.name.setTextColor(tint(if (isChosen) R.color.light else R.color.soft))
         row.action.text = if (isChosen) "×" else "+"
-        row.action.contentDescription = context.getString(if (isChosen) R.string.remove else R.string.add)
+        row.action.contentDescription = row.itemView.context.getString(if (isChosen) R.string.remove else R.string.add)
         row.handle.visibility = if (isChosen) View.VISIBLE else View.INVISIBLE
     }
 

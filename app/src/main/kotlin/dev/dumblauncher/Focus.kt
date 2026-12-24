@@ -45,7 +45,7 @@ private fun focusChannel(context: Context) = NotificationChannel(
 ).apply { enableVibration(true) }
 
 class FocusPage(private val activity: MainActivity, private val settings: Settings, private val page: View) {
-    private val time: TextView = page.findViewById(R.id.focusTime)
+    private val time: FlipView = page.findViewById(R.id.focusTime)
     private val button: TextView = page.findViewById(R.id.focusButton)
     private val lengths: LinearLayout = page.findViewById(R.id.focusLengths)
     private val alarms = activity.getSystemService(AlarmManager::class.java)
@@ -53,7 +53,7 @@ class FocusPage(private val activity: MainActivity, private val settings: Settin
 
     init {
         for (minutes in listOf(15, 25, 45, 60)) {
-            val choice = activity.layoutInflater.inflate(R.layout.choice, lengths, false) as TextView
+            val choice = activity.layoutInflater.build(R.layout.choice, lengths) as TextView
             choice.text = String.format(Locale.getDefault(), "%d", minutes)
             choice.contentDescription = minutesText(minutes)
             choice.setOnClickListener {
@@ -72,14 +72,17 @@ class FocusPage(private val activity: MainActivity, private val settings: Settin
         val left = settings.focusEnd - System.currentTimeMillis()
         val running = settings.focusEnd != 0L
         val seconds = if (running) (left + 999) / 1000 else settings.focusLength * 60L
-        time.text = String.format(Locale.getDefault(), "%d:%02d", seconds / 60, seconds % 60)
+        time.show(
+            String.format(Locale.getDefault(), "%d", seconds / 60),
+            String.format(Locale.getDefault(), "%02d", seconds % 60),
+        )
         button.setText(if (running) R.string.stop else R.string.start)
         lengths.visibility = if (running) View.INVISIBLE else View.VISIBLE
         for (i in 0 until lengths.childCount) {
             val choice = lengths.getChildAt(i) as TextView
             val picked = choice.contentDescription == minutesText(settings.focusLength)
             choice.isSelected = picked
-            choice.setTextColor(activity.getColor(if (picked) R.color.light else R.color.soft))
+            choice.setTextColor(tint(if (picked) R.color.light else R.color.soft))
         }
         val today = LocalDate.now()
         page.findViewById<TextView>(R.id.focusToday).text = minutesText(settings.focusOn(today))
