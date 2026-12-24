@@ -11,7 +11,7 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-private val COLORS = listOf(R.color.light, R.color.sage, R.color.sky, R.color.lilac, R.color.rose, R.color.sand)
+private val COLORS = listOf(R.color.accent, R.color.sage, R.color.sky, R.color.lilac, R.color.rose, R.color.sand)
 
 /** The habit list with its grids. */
 class TrackerPage(
@@ -41,7 +41,7 @@ class TrackerPage(
             addCard(
                 activity.getString(R.string.all_habits),
                 activity.getString(R.string.active_days, activeDays.size, bestStreak(activeDays)),
-                activity.getColor(R.color.light),
+                tint(R.color.accent),
             ) { day -> shade(logs.count { day in it }, habits.size) }
         }
         habits.forEachIndexed { i, habit ->
@@ -65,7 +65,7 @@ class TrackerPage(
     }
 
     private fun addCard(name: String, stats: String, color: Int, shadeOf: (Long) -> Int): View {
-        val card = activity.layoutInflater.inflate(R.layout.habit_card, list, false)
+        val card = activity.layoutInflater.build(R.layout.habit_card, list)
         card.findViewById<TextView>(R.id.habitName).text = name
         card.findViewById<TextView>(R.id.habitStats).text = stats
         card.findViewById<HeatmapView>(R.id.heatmap).show(color, shadeOf)
@@ -76,7 +76,7 @@ class TrackerPage(
     private fun streaks(done: Set<Long>, today: Long) =
         activity.getString(R.string.streaks, streak(done, today), bestStreak(done))
 
-    private fun habitColor(habit: Item) = activity.getColor(COLORS[settings.colorOf(habit.id)])
+    private fun habitColor(habit: Item) = tint(COLORS[settings.colorOf(habit.id)])
 }
 
 /** One habit: rename it, recolour it, log or fix any past day, or delete it. */
@@ -117,7 +117,7 @@ class HabitEditor(
         val today = LocalDate.now()
         val done = settings.daysDone(habit.id)
         val picked = settings.colorOf(habit.id)
-        val color = activity.getColor(COLORS[picked])
+        val color = tint(COLORS[picked])
 
         page.findViewById<TextView>(R.id.editStreak).text = streak(done, today.toEpochDay()).toString()
         page.findViewById<TextView>(R.id.editBest).text = bestStreak(done).toString()
@@ -128,7 +128,7 @@ class HabitEditor(
             val swatch = ImageView(activity)
             val size = activity.dp(44)
             swatch.scaleType = ImageView.ScaleType.CENTER
-            swatch.setImageDrawable(activity.circle(activity.getColor(id), i == picked))
+            swatch.setImageDrawable(activity.circle(tint(id), i == picked))
             swatch.contentDescription = activity.resources.getStringArray(R.array.colors)[i]
             swatch.isSelected = i == picked
             swatch.setOnClickListener { settings.setColor(habit.id, i); refresh() }
@@ -147,7 +147,7 @@ class HabitEditor(
             val isDone = day.toEpochDay() in done
             if (isDone) cell.background = activity.circle(color, true)
             cell.setTextColor(
-                activity.getColor(if (isDone) R.color.black else if (day <= today) R.color.light else R.color.line),
+                tint(if (isDone) R.color.black else if (day <= today) R.color.light else R.color.line),
             )
             if (day <= today) {
                 val fullDate = day.format(DateTimeFormatter.ofPattern("d MMMM", Locale.getDefault()))

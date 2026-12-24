@@ -60,7 +60,6 @@
     <string name="focused_today">today</string>
     <string name="last_7_days">last 7 days</string>
     <string name="focus_over">Focus session done</string>
-    <string name="summary_todos">%1$d to do</string>
     <string name="summary_habits">%1$d of %2$d habits</string>
     <string name="today">today</string>
     <string name="tomorrow">tomorrow</string>
@@ -89,6 +88,56 @@
     <string name="tap_for_next">Tap the quote for another.</string>
     <string name="lock_on">new quote on every lock: on</string>
     <string name="lock_off">new quote on every lock: off</string>
+    <string name="look">Mood and colours</string>
+    <string name="mood">mood</string>
+    <string name="how_do_you_feel">How are you feeling?</string>
+    <string name="all_day">all day</string>
+    <string name="morning">morning</string>
+    <string name="afternoon">afternoon</string>
+    <string name="evening">evening</string>
+    <string name="night">night</string>
+    <string name="all_day_hint">One look, morning to night. Pick a part of the day to give each its own.</string>
+    <string name="part_hours">Changes through the day. This is your %1$s, %2$s to %3$s.</string>
+    <string name="dark">dark</string>
+    <string name="light">light</string>
+    <string name="mood_plain">plain</string>
+    <string name="mood_calm">calm</string>
+    <string name="mood_focused">focused</string>
+    <string name="mood_energetic">energetic</string>
+    <string name="mood_cosy">cosy</string>
+    <string name="mood_dreamy">dreamy</string>
+    <string name="mood_loving">loving</string>
+    <string name="color_wheel">Colour wheel</string>
+    <string name="sideways_on">flip clock when locked sideways: on</string>
+    <string name="sideways_off">flip clock when locked sideways: off</string>
+    <string name="clock_now">see the flip clock</string>
+    <string name="good_morning">Good morning.</string>
+    <string name="good_afternoon">Good afternoon.</string>
+    <string name="good_evening">Good evening.</string>
+    <string name="good_night">It\'s late.</string>
+    <string name="left_today">You have %1$s left today.</string>
+    <string name="both">%1$s and %2$s</string>
+    <string name="all_done">Everything is done.</string>
+    <string name="you_focused">You focused for %1$s.</string>
+    <plurals name="tasks">
+        <item quantity="one">%1$d task</item>
+        <item quantity="other">%1$d tasks</item>
+    </plurals>
+    <plurals name="habits">
+        <item quantity="one">%1$d habit</item>
+        <item quantity="other">%1$d habits</item>
+    </plurals>
+    <string name="countdowns">Countdowns</string>
+    <string name="add_countdown">count down to</string>
+    <string name="delete_countdowns">Delete these countdowns?</string>
+    <plurals name="days_left">
+        <item quantity="one">day left</item>
+        <item quantity="other">days left</item>
+    </plurals>
+    <plurals name="days_ago">
+        <item quantity="one">day ago</item>
+        <item quantity="other">days ago</item>
+    </plurals>
     <string-array name="colors">
         <item>White</item>
         <item>Green</item>

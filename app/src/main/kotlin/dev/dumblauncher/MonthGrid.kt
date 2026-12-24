@@ -16,9 +16,15 @@ fun MainActivity.showMonth(into: LinearLayout, month: YearMonth, style: (TextVie
     }
     // Each day is centred in its share of the row, so its circle stays round.
     fun newDay(week: LinearLayout): TextView {
-        val slot = layoutInflater.inflate(R.layout.calendar_day, week, false)
+        val slot = layoutInflater.build(R.layout.calendar_day, week)
+        val day = slot.findViewById<TextView>(R.id.dayNumber)
+        if (isWide) { // Lower rows, so a whole month fits.
+            slot.layoutParams.height = dp(31)
+            day.layoutParams.height = dp(30)
+            day.layoutParams.width = dp(30)
+        }
         week.addView(slot)
-        return slot.findViewById(R.id.dayNumber)
+        return day
     }
 
     val firstDay = WeekFields.of(Locale.getDefault()).firstDayOfWeek

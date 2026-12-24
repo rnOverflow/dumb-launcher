@@ -4,7 +4,6 @@ import android.app.WallpaperManager
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Typeface
 import android.hardware.display.DisplayManager
 import android.text.Layout
@@ -47,9 +46,9 @@ class Quotes(private val context: Context, private val settings: Settings) {
         val height = maxOf(size.x, size.y)
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
-        canvas.drawColor(Color.BLACK)
+        canvas.drawColor(tint(R.color.black))
         val paint = TextPaint(TextPaint.ANTI_ALIAS_FLAG).apply {
-            color = context.getColor(R.color.light)
+            color = tint(R.color.light)
             typeface = Typeface.create("sans-serif-light", Typeface.NORMAL)
             textSize = width * 0.068f
         }

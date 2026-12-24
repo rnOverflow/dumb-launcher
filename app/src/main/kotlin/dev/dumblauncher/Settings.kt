@@ -67,6 +67,30 @@ class Settings(context: Context) {
     fun setDue(id: String, day: Long?) =
         prefs.edit().apply { if (day == null) remove("due:$id") else putLong("due:$id", day) }.apply()
 
+    // --- Countdowns: each block keeps its own list, with the dates saved like those of to-dos ---
+
+    fun countdownsOf(block: String): List<Item> = decodeItems(prefs.getString("countdowns:$block", "")!!)
+
+    fun setCountdowns(block: String, items: List<Item>) =
+        prefs.edit().putString("countdowns:$block", encodeItems(items).ifEmpty { null }).apply()
+
+    // --- Look ---
+
+    var lookByDay: Boolean
+        get() = prefs.getBoolean("lookByDay", false)
+        set(value) = prefs.edit().putBoolean("lookByDay", value).apply()
+
+    /** The look for a part of the day, or for the whole day. A part starts out like the whole day. */
+    fun lookOf(part: DayPart?): Look =
+        (part?.let { prefs.getString("look:$it", null) } ?: prefs.getString("look", null))?.let(Look::decode) ?: Look()
+
+    fun setLook(part: DayPart?, look: Look) =
+        prefs.edit().putString(if (part == null) "look" else "look:$part", look.encode()).apply()
+
+    var sidewaysClock: Boolean
+        get() = prefs.getBoolean("sidewaysClock", true)
+        set(value) = prefs.edit().putBoolean("sidewaysClock", value).apply()
+
     // --- Quotes ---
 
     var lockQuotes: Boolean
