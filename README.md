@@ -154,6 +154,10 @@ The history up to 3.2 was put together from saved copies of each version after t
 
 Kotlin and Android's own views, with no third-party libraries beyond AndroidX.
 
+## Contributing
+
+Bug reports, ideas and code are welcome. Read [how to contribute](CONTRIBUTING.md), or start with a [good first issue](https://github.com/rnOverflow/dumb-launcher/labels/good%20first%20issue).
+
 ## Licence
 
 [GPL-3.0](LICENSE). You can use, change and share it. If you share a changed version, share its code under the same licence.
