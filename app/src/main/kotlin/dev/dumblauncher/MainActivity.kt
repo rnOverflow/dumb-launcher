@@ -65,6 +65,7 @@ import java.util.concurrent.Executors
 import kotlin.math.abs
 
 private const val WAIT_SECONDS = 10
+private const val WAIT_OVER_LIMIT = 30
 private const val HOME = 2
 const val MAX_CUSTOM_PAGES = 6
 private val FIXED_PAGES = listOf(
@@ -247,8 +248,18 @@ class MainActivity : ComponentActivity() {
         }
         findViewById<View>(R.id.dayGone).setOnClickListener { startActivity(Intent(this, DayActivity::class.java)) }
         findViewById<View>(R.id.dayLink).setOnClickListener {
-            if (settings.today == null) startActivity(Intent(this, WakeActivity::class.java))
+            if (needsLogOn()) startActivity(Intent(this, WakeActivity::class.java))
             else askToLogOff { startActivity(Intent(this, DayActivity::class.java)) }
+        }
+        findViewById<View>(R.id.goalCheck).setOnClickListener {
+            settings.updateToday { it.copy(isGoalDone = !it.isGoalDone) }
+            refreshDay()
+        }
+        findViewById<View>(R.id.goalText).setOnClickListener {
+            askName(R.string.goal_question, settings.today?.goal.orEmpty()) { goal ->
+                settings.updateToday { it.withGoal(goal) }
+                refreshDay()
+            }
         }
         findViewById<TextView>(R.id.homeQuote).typeface = Typeface.create("serif", Typeface.ITALIC) // As on the lock screen.
         findViewById<View>(R.id.homeQuoteRow).setOnClickListener { changeQuote() }
@@ -537,6 +548,7 @@ class MainActivity : ComponentActivity() {
         }
         show(R.id.batteryDots, HomeExtra.BATTERY, fits)
         show(R.id.week, HomeExtra.WEEK, fits && (!isWide || room >= 400))
+        show(R.id.summary, HomeExtra.GREETING, true)
         show(R.id.dayGone, HomeExtra.DAY, fits)
         show(R.id.dayLine, HomeExtra.DAY, fits)
         show(R.id.homeQuoteRow, HomeExtra.QUOTE, room >= if (isWide) 400 else 640)
@@ -557,10 +569,29 @@ class MainActivity : ComponentActivity() {
         findViewById<TextView>(R.id.dayGone).text =
             if (today == null) getString(R.string.day_gone, percent, weekday)
             else getString(R.string.day_used, percent, clockTime(today.start))
-        findViewById<TextView>(R.id.dayLink).setText(if (today == null) R.string.log_on else R.string.log_off)
+        findViewById<TextView>(R.id.dayLink).setText(if (needsLogOn()) R.string.log_on else R.string.log_off)
+        refreshGoal(today)
         findViewById<TextView>(R.id.homeQuote).text = getString(R.string.quoted, quotes.current)
         findViewById<DayBarView>(R.id.dayLine).percent = percent
         findViewById<View>(R.id.week).invalidate()
+    }
+
+    /** Logged off, or asleep since the last day without logging off. */
+    private fun needsLogOn() = settings.today == null || settings.sleptAt != 0L
+
+    private fun refreshGoal(today: DayLog?) {
+        findViewById<View>(R.id.goalRow).visibility =
+            if (today != null && settings.shows(HomeExtra.GOAL)) View.VISIBLE else View.GONE
+        if (today == null) return
+        findViewById<TextView>(R.id.goalText).apply {
+            text = today.goal.ifEmpty { getString(R.string.goal_question) }
+            setTextColor(tint(if (today.goal.isEmpty() || today.isGoalDone) R.color.soft else R.color.light))
+        }
+        findViewById<ImageView>(R.id.goalCheck).apply {
+            visibility = if (today.goal.isEmpty()) View.GONE else View.VISIBLE
+            setImageDrawable(circle(tint(if (today.isGoalDone) R.color.accent else R.color.soft), today.isGoalDone))
+            contentDescription = describe(today.goal, today.isGoalDone)
+        }
     }
 
     /** Another quote for today, or the user's own words. The lock screen follows the next time the phone is locked. */
@@ -630,7 +661,14 @@ class MainActivity : ComponentActivity() {
     // --- Opening apps ---
 
     private fun open(app: App) {
-        if (app.key in settings.slow) startWait(app) else launch(app)
+        val isSlow = app.key in settings.slow
+        val limit = settings.limitOf(app.key)
+        if (!isSlow && limit == null) return launch(app)
+        background.execute {
+            val spent = (application as LauncherApplication).days.minutesToday(app)
+            val isOver = limit != null && spent != null && spent >= limit
+            runOnUiThread { if (isSlow || isOver) startWait(app, spent, limit, isOver) else launch(app) }
+        }
     }
 
     /** Does nothing if no app was chosen for it, or that app is gone. */
@@ -644,14 +682,22 @@ class MainActivity : ComponentActivity() {
         if (!worked) Toast.makeText(this, R.string.cannot_open, Toast.LENGTH_SHORT).show()
     }
 
-    private fun startWait(app: App) {
+    /** Longer once the day's limit is reached. */
+    private fun startWait(app: App, spent: Int?, limit: Int?, isOver: Boolean) {
         show(pause)
+        findViewById<TextView>(R.id.pauseTime).apply {
+            visibility = if (spent == null) View.GONE else View.VISIBLE
+            if (spent != null) {
+                text = if (limit == null) getString(R.string.spent_today, minutesText(spent))
+                else getString(R.string.spent_of_limit, minutesText(spent), minutesText(limit))
+            }
+        }
         findViewById<TextView>(R.id.pauseName).text = app.label
         val openButton = findViewById<TextView>(R.id.pauseOpen)
         openButton.setOnClickListener(null)
         openButton.isClickable = false
         openButton.setTextColor(tint(R.color.soft))
-        countdown = object : CountDownTimer(WAIT_SECONDS * 1000L, 200) {
+        countdown = object : CountDownTimer((if (isOver) WAIT_OVER_LIMIT else WAIT_SECONDS) * 1000L, 200) {
             override fun onTick(left: Long) {
                 openButton.text = String.format(Locale.getDefault(), "%d", (left + 999) / 1000)
             }
@@ -681,6 +727,7 @@ class MainActivity : ComponentActivity() {
                 }
             },
             (if (app.key in settings.slow) R.string.unslow else R.string.slow) to { settings.toggleSlow(app.key) },
+            *(if (apps.isTimed(app)) arrayOf(R.string.daily_limit to { askLimit(app) }) else emptyArray()),
             (if (app.key in settings.hidden) R.string.unhide else R.string.hide) to {
                 settings.toggleHidden(app.key)
                 refreshDrawer()
@@ -688,6 +735,28 @@ class MainActivity : ComponentActivity() {
             R.string.info to { report(apps.showInfo(app)) },
             R.string.uninstall to { report(apps.uninstall(app)) },
         )
+    }
+
+    private fun askLimit(app: App) {
+        val choices = listOf(null, 15, 30, 45, 60, 90, 120)
+        val names = choices.map { if (it == null) getString(R.string.no_limit) else minutesText(it) }
+        AlertDialog.Builder(this)
+            .setTitle(R.string.daily_limit)
+            .setSingleChoiceItems(names.toTypedArray(), choices.indexOf(settings.limitOf(app.key))) { dialog, i ->
+                settings.setLimit(app.key, choices[i])
+                dialog.dismiss()
+                if (choices[i] != null && !(application as LauncherApplication).days.canSeeApps) askForAppTimes()
+            }
+            .show()
+    }
+
+    private fun askForAppTimes() {
+        AlertDialog.Builder(this)
+            .setTitle(R.string.limit_needs_access)
+            .setMessage(R.string.allow_app_times_hint)
+            .setPositiveButton(R.string.open_settings) { _, _ -> openAppTimeAccess() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
     }
 
     fun menu(title: String, vararg choices: Pair<Int, () -> Unit>) {

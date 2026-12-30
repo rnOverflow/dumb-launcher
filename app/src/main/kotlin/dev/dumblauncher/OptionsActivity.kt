@@ -30,12 +30,14 @@ enum class Gesture(val label: Int) {
     DATE(R.string.tap_date),
 }
 
-/** Small extras on the home page that can be turned off. */
-enum class HomeExtra(val label: Int) {
-    BATTERY(R.string.extra_battery),
-    WEEK(R.string.extra_week),
-    DAY(R.string.extra_day),
-    QUOTE(R.string.extra_quote),
+/** What the home page can show besides the clock and the apps. It starts out calm. */
+enum class HomeExtra(val label: Int, val isShownAtFirst: Boolean) {
+    GOAL(R.string.extra_goal, true),
+    DAY(R.string.extra_day, true),
+    QUOTE(R.string.extra_quote, true),
+    GREETING(R.string.extra_greeting, false),
+    WEEK(R.string.extra_week, false),
+    BATTERY(R.string.extra_battery, false),
 }
 
 /** Gestures, what the home page shows, and backups. */
@@ -163,6 +165,8 @@ class OptionsActivity : ComponentActivity() {
 
     private fun restore(saved: Map<String, Any>) {
         settings.restore(saved)
+        settings.addWeekPage() // A backup from an older version lacks the newer pages.
+        settings.addDaysBlock()
         app.main = null // The old screen still holds the old notes: start a new one instead of redrawing it.
         app.updateLook()
         say(R.string.backup_restored)

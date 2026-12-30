@@ -28,7 +28,11 @@ abstract class PlainActivity(private val layout: Int) : ComponentActivity() {
         val root = findViewById<ViewGroup>(android.R.id.content).getChildAt(0)
         applyLook(root)
         ViewCompat.setOnApplyWindowInsetsListener(root) { view: View, insets ->
-            val space = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val space = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime(),
+            )
             view.setPadding(space.left, space.top, space.right, space.bottom)
             WindowInsetsCompat.CONSUMED
         }

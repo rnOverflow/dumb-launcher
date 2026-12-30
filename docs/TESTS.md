@@ -14,6 +14,7 @@ Versions up to 3.2 were rebuilt from this repository's history, and their unit t
 | 3.1 | 26 | 26 |
 | 3.2 | 34 | 34 |
 | 3.3 | 38 | 38 |
+| 3.4 | 41 | 41 |
 
 ## On the emulator
 
@@ -142,10 +143,39 @@ Scripts tapped and swiped through the app on an Android emulator and checked wha
 <tr><td align="center">Home, sideways</td></tr>
 </table>
 
+### 3.4
+
+- After a day without logging off, last used at 11:10 PM, the question is up at 6:15 AM, and yesterday ends at 11:10 PM
+- Looking at the lock screen at 2:55 AM doesn't count as using the phone
+- The question also comes on time when Android is in deep sleep
+- "My day isn't over" keeps the day going and puts the question off for an hour
+- The main goal can be set over the lock screen or on the home page, and logging off asks about it unless it is ticked
+- An app over its limit waits 30 seconds, and one under it opens at once
+- A limit without app access asks for it, and doesn't hold the app back until then
+- The averages match the example days they were worked out from, and tapping a day opens that day
+- Restoring a backup from 3.3 also brings the new chart. This failed at first and was fixed
+- Home extras turn on and off, and the home page fits a small screen with large text
+
+<table>
+<tr><td align="center"><img src="tests/3.4/ended_at_last_use.png" width="170" alt="Ended at last use"></td><td align="center"><img src="tests/3.4/over_the_limit.png" width="170" alt="Over the limit"></td><td align="center"><img src="tests/3.4/limit_needs_access.png" width="170" alt="A limit needs app access"></td><td align="center"><img src="tests/3.4/home_settings.png" width="170" alt="What home shows"></td></tr>
+<tr><td align="center">Ended at last use</td><td align="center">Over the limit</td><td align="center">A limit needs app access</td><td align="center">What home shows</td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="tests/3.4/light_month.png" width="170" alt="A month in a light mood"></td><td align="center"><img src="tests/3.4/small_screen_home.png" width="170" alt="Small screen, large text"></td></tr>
+<tr><td align="center">A month in a light mood</td><td align="center">Small screen, large text</td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="tests/3.4/sideways_home.png" width="400" alt="Home, sideways"></td></tr>
+<tr><td align="center">Home, sideways</td></tr>
+</table>
+
 ## Known limits
 
 - Not tested yet: a real phone, a real Google account and a real light sensor. The emulator used a stand-in calendar and made-up light levels.
 - App time was only tested over a few minutes, not a whole day of real use.
+- Someone who doesn't touch their phone for 4 hours in the evening is asked whether they are up. "My day isn't over" answers that.
 - With five or more notifications on the lock screen, they can cover the quote's first line.
 - On a very small phone held sideways with large text, the end of the greeting is cut off.
 

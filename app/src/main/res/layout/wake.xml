@@ -58,7 +58,17 @@
                 android:layout_height="wrap_content"
                 android:accessibilityLiveRegion="polite"
                 android:gravity="center"
+                android:lineSpacingMultiplier="1.3"
                 android:textSize="20sp" />
+
+            <EditText
+                android:id="@+id/wakeGoal"
+                style="@style/Field"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:gravity="center"
+                android:hint="@string/goal_hint"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/wakeYes"

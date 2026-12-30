@@ -2,10 +2,13 @@ package dev.dumblauncher
 
 import android.app.AlarmManager
 import android.app.Application
+import android.app.KeyguardManager
+import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
 import java.time.LocalTime
@@ -27,14 +30,24 @@ class LauncherApplication : Application() {
     var clock: ClockActivity? = null
     private var clockClosedAt = LONG_AGO
 
+    /** Whether the phone was unlocked since the screen came on, so more than a glance at the time. */
+    private var inUse = false
+
     override fun onCreate() {
         super.onCreate()
         settings.addWeekPage()
+        settings.addDaysBlock()
+        inUse = isScreenOn() && !isLocked()
         updateLook()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 if (intent.action == Intent.ACTION_USER_PRESENT) {
                     clockClosedAt = LONG_AGO
+                    inUse = true
+                    return
+                }
+                if (intent.action == Intent.ACTION_SCREEN_ON) {
+                    if (!isLocked()) inUse = true
                     return
                 }
                 val off = intent.action == Intent.ACTION_SCREEN_OFF
@@ -42,6 +55,8 @@ class LauncherApplication : Application() {
                 val jobs = AtomicInteger(2)
                 val done = { if (jobs.decrementAndGet() == 0) pending.finish() }
                 if (off) {
+                    if (inUse) settings.lastUsed = System.currentTimeMillis()
+                    inUse = false
                     updateLook()
                     askToLogOn()
                 }
@@ -56,6 +71,7 @@ class LauncherApplication : Application() {
         }
         val events = IntentFilter(Intent.ACTION_SCREEN_OFF).apply {
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_POWER_CONNECTED)
             addAction(Intent.ACTION_DATE_CHANGED)
         }
@@ -73,24 +89,25 @@ class LauncherApplication : Application() {
      * Opens the log on screen over the lock screen, or sets an alarm for when it is time to. Only while the screen
      * is off or the flip clock was just closed, so that it never covers a ringing alarm or a call.
      */
-    private fun askToLogOn(clockClosed: Boolean = false) {
+    fun askToLogOn(clockClosed: Boolean = false) {
         days.endIfOver()
         if (settings.today == null && !settings.asksToLogOn) return
         if (isScreenOn() && !clockClosed) return
         val time = days.nextAsk()
         if (System.currentTimeMillis() < time) {
-            val alarms = getSystemService(AlarmManager::class.java)
-            alarms.cancel(askLater)
-            alarms.setExact(AlarmManager.RTC_WAKEUP, time, "log on", askLater, null)
-        } else if (settings.asksToLogOn) {
+            val ask = Intent(this, AskReceiver::class.java)
+            getSystemService(AlarmManager::class.java)
+                .wakeAt(time, PendingIntent.getBroadcast(this, 0, ask, PendingIntent.FLAG_IMMUTABLE))
+            return
+        }
+        days.noticeSleep()
+        if (settings.asksToLogOn) {
             startActivity(
                 Intent(this, WakeActivity::class.java)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION),
             )
         }
     }
-
-    private val askLater = AlarmManager.OnAlarmListener { askToLogOn() }
 
     private fun showClockIfSideways(done: () -> Unit) {
         // The power button closes the clock, and it shouldn't come straight back. Nor should it when the lock
@@ -122,4 +139,21 @@ class LauncherApplication : Application() {
     }
 
     private fun isScreenOn() = getSystemService(PowerManager::class.java).isInteractive
+
+    private fun isLocked() = getSystemService(KeyguardManager::class.java).isKeyguardLocked
+}
+
+/** Rings in the night, unheard, so that the question is on the lock screen when the user wakes up. */
+class AskReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) =
+        (context.applicationContext as LauncherApplication).askToLogOn()
+}
+
+/** On time, even if the phone has been lying still for hours. */
+fun AlarmManager.wakeAt(time: Long, action: PendingIntent) {
+    if (Build.VERSION.SDK_INT < 31 || canScheduleExactAlarms()) {
+        setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, action)
+    } else {
+        setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, action)
+    }
 }

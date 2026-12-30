@@ -25,6 +25,9 @@ class Apps(private val context: Context, private val settings: Settings) {
             }
     }
 
+    /** Android only tells how long the user's own copy of an app was used, not one in another profile. */
+    fun isTimed(app: App) = app.key.endsWith("#${users.getSerialNumberForUser(Process.myUserHandle())}")
+
     fun open(app: App): Boolean = attempt(app) { c, user -> launcher.startMainActivity(c, user, null, null) }
 
     fun showInfo(app: App): Boolean =

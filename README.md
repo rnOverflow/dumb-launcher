@@ -12,20 +12,27 @@ No ads, no purchases, and no internet permission.
 
 ### Home and all apps
 
-Pick the apps you want and drag them into order. Swipe up for the rest, then type to search. Hold an app to rename it, hide it, or make it wait 10 seconds before it opens.
+Pick the apps you want and drag them into order. Swipe up for the rest, then type to search. Hold an app to rename it, hide it, or make it wait 10 seconds before it opens. You can also give it a daily limit: once you reach it, the wait is 30 seconds. The wait shows how long you have used the app today.
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/3.2/home.png" width="190" alt="Home"></td><td align="center"><img src="docs/screenshots/3.2/home_dark.png" width="190" alt="Home, dark mood"></td><td align="center"><img src="docs/screenshots/3.2/all_apps.png" width="190" alt="All apps"></td></tr>
-<tr><td align="center">Home</td><td align="center">Home, dark mood</td><td align="center">All apps</td></tr>
+<tr><td align="center"><img src="docs/screenshots/3.4/home.png" width="190" alt="Home"></td><td align="center"><img src="docs/screenshots/3.2/all_apps.png" width="190" alt="All apps"></td><td align="center"><img src="docs/screenshots/3.4/limit.png" width="190" alt="Before a slow app opens"></td></tr>
+<tr><td align="center">Home</td><td align="center">All apps</td><td align="center">Before a slow app opens</td></tr>
 </table>
 
 ### Your day
 
-The lock screen asks whether you are up. Log on, confirm the time you woke, and your day starts: 24 hours from then. Log off before bed to see how much of it you used, what you finished, how long you were in apps and which ones took the most time. If you forget, the day ends by itself after 24 hours. Every day is kept, so you can look back.
+The lock screen asks whether you are up. Log on, confirm the time you woke, and your day starts: 24 hours from then. Name the one thing that matters most today, and it stays on the home page until you tick it off. Log off before bed to see how much of it you used, what you finished, how long you were in apps and which ones took the most time. If you forget, the lock screen still asks in the morning, and yesterday ends when you last used your phone. Every day is kept.
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/3.3/log_on.png" width="170" alt="Log on, on the lock screen"></td><td align="center"><img src="docs/screenshots/3.3/confirm.png" width="170" alt="Confirm when you woke"></td><td align="center"><img src="docs/screenshots/3.3/home.png" width="170" alt="The day on the home page"></td><td align="center"><img src="docs/screenshots/3.3/day.png" width="170" alt="After logging off"></td></tr>
-<tr><td align="center">Log on, on the lock screen</td><td align="center">Confirm when you woke</td><td align="center">The day on the home page</td><td align="center">After logging off</td></tr>
+<tr><td align="center"><img src="docs/screenshots/3.3/log_on.png" width="170" alt="Log on, on the lock screen"></td><td align="center"><img src="docs/screenshots/3.4/still_running.png" width="170" alt="Forgot to log off"></td><td align="center"><img src="docs/screenshots/3.4/goal.png" width="170" alt="One main goal"></td><td align="center"><img src="docs/screenshots/3.3/day.png" width="170" alt="After logging off"></td></tr>
+<tr><td align="center">Log on, on the lock screen</td><td align="center">Forgot to log off</td><td align="center">One main goal</td><td align="center">After logging off</td></tr>
+</table>
+
+The weekly page shows your days side by side: when you were up, how long you spent in apps, and what is usual for you.
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/3.4/your_week.png" width="170" alt="A week"></td><td align="center"><img src="docs/screenshots/3.4/your_month.png" width="170" alt="A month"></td></tr>
+<tr><td align="center">A week</td><td align="center">A month</td></tr>
 </table>
 
 ### Habits
@@ -77,6 +84,8 @@ Every page has a sideways layout. Lock the phone on its side and it becomes a fl
 | Open all apps | Swipe up on the home page |
 | Start or end your day | Tap **log on** or **log off** on the home page |
 | See your day so far and earlier days | Tap the line above the day bar, or **see your days** in settings |
+| Set or tick off your main goal | Tap it on the home page |
+| Set a daily limit for an app | Hold the app under all apps, then **Daily limit** |
 | Change today's quote | Tap the quote on the home page |
 | Change page | Swipe left or right, or tap a dot |
 | Add a page | Tap **+** beside the dots |
@@ -98,7 +107,7 @@ The build is signed with your computer's debug key. An update only installs over
 
 ## Privacy
 
-The app can't go online: it doesn't ask for the internet permission. Everything stays on the phone. It asks to read and add calendar events only when you tap **connect google calendar**, and your phone's own sync does the rest. It sees which apps you used, and for how long, only if you turn on usage access for it in Android's settings. That is what the most used apps list needs.
+The app can't go online: it doesn't ask for the internet permission. Everything stays on the phone. It asks to read and add calendar events only when you tap **connect google calendar**, and your phone's own sync does the rest. It sees which apps you used, and for how long, only if you turn on usage access for it in Android's settings. The most used apps list, the time shown before an app opens, and daily limits need that.
 
 ## How it grew
 
@@ -114,19 +123,20 @@ Each version is a pull request with its own photos, test snapshots, and separate
 | 3.1 | Google Calendar, italic lock screen quotes | [#5](https://github.com/rnOverflow/dumb-launcher/pull/5) |
 | 3.2 | Gestures, paper look, weekly review, backup, dimmer flip clock | [#6](https://github.com/rnOverflow/dumb-launcher/pull/6) |
 | 3.3 | Log on when you wake, log off to see your day, one quote a day | [#8](https://github.com/rnOverflow/dumb-launcher/pull/8) |
+| 3.4 | Smarter morning question, main goal, daily limits, your days over time, calmer home | [#9](https://github.com/rnOverflow/dumb-launcher/pull/9) |
 
 From the first version to the latest:
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/1.0/home.png" width="170" alt="Home in 1.0"></td><td align="center"><img src="docs/screenshots/1.1/home.png" width="170" alt="Home in 1.1"></td><td align="center"><img src="docs/screenshots/2.0/home.png" width="170" alt="Home in 2.0"></td><td align="center"><img src="docs/screenshots/3.0/home.png" width="170" alt="Home in 3.0"></td><td align="center"><img src="docs/screenshots/3.2/home.png" width="170" alt="Home in 3.2"></td><td align="center"><img src="docs/screenshots/3.3/home.png" width="170" alt="Home in 3.3"></td></tr>
-<tr><td align="center">1.0</td><td align="center">1.1</td><td align="center">2.0</td><td align="center">3.0</td><td align="center">3.2</td><td align="center">3.3</td></tr>
+<tr><td align="center"><img src="docs/screenshots/1.0/home.png" width="170" alt="Home in 1.0"></td><td align="center"><img src="docs/screenshots/1.1/home.png" width="170" alt="Home in 1.1"></td><td align="center"><img src="docs/screenshots/2.0/home.png" width="170" alt="Home in 2.0"></td><td align="center"><img src="docs/screenshots/3.0/home.png" width="170" alt="Home in 3.0"></td><td align="center"><img src="docs/screenshots/3.2/home.png" width="170" alt="Home in 3.2"></td><td align="center"><img src="docs/screenshots/3.3/home.png" width="170" alt="Home in 3.3"></td><td align="center"><img src="docs/screenshots/3.4/home.png" width="170" alt="Home in 3.4"></td></tr>
+<tr><td align="center">1.0</td><td align="center">1.1</td><td align="center">2.0</td><td align="center">3.0</td><td align="center">3.2</td><td align="center">3.3</td><td align="center">3.4</td></tr>
 </table>
 
 The history up to 3.2 was put together from saved copies of each version after that version was finished. The dates on the code commits are when each change was really made.
 
 ## Tests
 
-3.3 has 38 unit tests, and each version from 1.1 on was also checked by scripts on an Android emulator. See [what was tested, with snapshots](docs/TESTS.md).
+3.4 has 41 unit tests, and each version from 1.1 on was also checked by scripts on an Android emulator. See [what was tested, with snapshots](docs/TESTS.md).
 
 ```bash
 ./gradlew testDebugUnitTest

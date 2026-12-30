@@ -1,5 +1,6 @@
 package dev.dumblauncher
 
+import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -13,6 +14,9 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+/** The start of the day to open on. */
+const val SHOW_DAY = "day"
 
 /** One day from waking up to logging off: how much of it was used, what got done, and where the phone time went. */
 class DayActivity : PlainActivity(R.layout.day) {
@@ -28,11 +32,7 @@ class DayActivity : PlainActivity(R.layout.day) {
         findViewById<View>(R.id.dayLogOff).setOnClickListener { askToLogOff { load() } }
         findViewById<TextView>(R.id.dayQuote).typeface = Typeface.create("serif", Typeface.ITALIC)
         findViewById<View>(R.id.dayAllow).setOnClickListener {
-            try {
-                startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
-            } catch (e: ActivityNotFoundException) {
-                startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
-            }
+            openAppTimeAccess()
         }
     }
 
@@ -40,6 +40,11 @@ class DayActivity : PlainActivity(R.layout.day) {
         super.onStart()
         app.days.endIfOver()
         load()
+        val wanted = days.indexOfFirst { it.start == intent.getLongExtra(SHOW_DAY, 0) }
+        if (wanted >= 0) {
+            index = wanted
+            show()
+        }
     }
 
     private fun load() {
@@ -91,12 +96,16 @@ class DayActivity : PlainActivity(R.layout.day) {
         text(R.id.dayFocus, minutesText(log.focused))
         text(R.id.dayQuote, getString(R.string.quoted, log.quote))
         visible(R.id.dayQuote, log.quote.isNotEmpty())
-        visible(R.id.dayLogOff, log.isRunning)
+        visible(R.id.dayLogOff, log.isRunning && settings.sleptAt == 0L)
         val blocked = log.phone == null && !app.days.canSeeApps
         visible(R.id.dayAllow, blocked)
         visible(R.id.dayAllowHint, blocked)
 
         list.removeAllViews()
+        if (log.goal.isNotEmpty()) {
+            heading(R.string.main_goal)
+            row(log.goal, getString(if (log.isGoalDone) R.string.done_state else R.string.not_done_state))
+        }
         heading(R.string.what_you_did)
         for (name in log.todos) row(name, getString(R.string.kind_todo))
         for (name in log.habits) row(name, getString(R.string.kind_habit))
@@ -126,14 +135,35 @@ class DayActivity : PlainActivity(R.layout.day) {
     }
 }
 
-/** Asks first: a day can't be picked up again. */
-fun android.app.Activity.askToLogOff(then: () -> Unit) {
-    AlertDialog.Builder(this)
-        .setMessage(R.string.log_off_question)
-        .setPositiveButton(R.string.log_off_yes) { _, _ ->
-            (application as LauncherApplication).days.logOff()
-            then()
-        }
-        .setNegativeButton(R.string.cancel, null)
-        .show()
+/** Asks first: a day can't be picked up again. Also asks about the goal, unless it was ticked off already. */
+fun Activity.askToLogOff(then: () -> Unit) {
+    val app = application as LauncherApplication
+    fun logOff() {
+        app.days.logOff()
+        then()
+    }
+    val dialog = AlertDialog.Builder(this)
+    val today = app.settings.today
+    if (today == null || today.goal.isEmpty() || today.isGoalDone) {
+        dialog.setMessage(R.string.log_off_question)
+            .setPositiveButton(R.string.log_off_yes) { _, _ -> logOff() }
+            .setNegativeButton(R.string.cancel, null)
+    } else {
+        dialog.setTitle(R.string.log_off_yes)
+            .setMessage(getString(R.string.goal_done_question, today.goal))
+            .setPositiveButton(R.string.goal_yes) { _, _ ->
+                app.settings.updateToday { it.copy(isGoalDone = true) }
+                logOff()
+            }
+            .setNegativeButton(R.string.goal_no) { _, _ -> logOff() }
+            .setNeutralButton(R.string.cancel, null)
+    }
+    dialog.show()
+}
+
+/** Android's own list of apps that may see app times. */
+fun Activity.openAppTimeAccess() = try {
+    startActivity(Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS))
+} catch (e: ActivityNotFoundException) {
+    startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
 }

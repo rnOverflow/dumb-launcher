@@ -22,6 +22,11 @@ class Settings(context: Context) {
     fun toggleHidden(key: String) = toggle("hidden", key)
     fun toggleSlow(key: String) = toggle("slow", key)
 
+    /** Minutes a day the user wants to spend in an app, or null for no limit. */
+    fun limitOf(key: String): Int? = prefs.getInt("limit:$key", 0).takeIf { it > 0 }
+    fun setLimit(key: String, minutes: Int?) =
+        prefs.edit().apply { if (minutes == null) remove("limit:$key") else putInt("limit:$key", minutes) }.apply()
+
     fun nameOf(key: String): String? = prefs.getString("name:$key", null)
 
     /** A blank name goes back to the app's own name. */
@@ -96,7 +101,7 @@ class Settings(context: Context) {
         get() = prefs.getString("today", null)?.let(DayLog::decode)
         set(value) = prefs.edit().putString("today", value?.encode()).apply()
 
-    private fun updateToday(change: (DayLog) -> DayLog) {
+    fun updateToday(change: (DayLog) -> DayLog) {
         today = change(today ?: return)
     }
 
@@ -115,6 +120,16 @@ class Settings(context: Context) {
     var snoozedUntil: Long
         get() = prefs.getLong("snoozedUntil", 0)
         set(value) = prefs.edit().putLong("snoozedUntil", value).apply()
+
+    /** When the phone was last put down after being unlocked. */
+    var lastUsed: Long
+        get() = prefs.getLong("lastUsed", 0)
+        set(value) = prefs.edit().putLong("lastUsed", value).apply()
+
+    /** When the user seems to have fallen asleep with the day still running, or 0. */
+    var sleptAt: Long
+        get() = prefs.getLong("sleptAt", 0)
+        set(value) = prefs.edit().putLong("sleptAt", value).apply()
 
     // --- Countdowns: each block keeps its own list, with the dates saved like those of to-dos ---
 
@@ -145,13 +160,13 @@ class Settings(context: Context) {
     fun appFor(gesture: Gesture): String? = prefs.getString("gesture:$gesture", null)
     fun setAppFor(gesture: Gesture, key: String?) = prefs.edit().putString("gesture:$gesture", key).apply()
 
-    fun shows(extra: HomeExtra): Boolean = prefs.getBoolean("extra:$extra", true)
+    fun shows(extra: HomeExtra): Boolean = prefs.getBoolean("extra:$extra", extra.isShownAtFirst)
     fun setShown(extra: HomeExtra, shown: Boolean) = prefs.edit().putBoolean("extra:$extra", shown).apply()
 
     // --- Backup ---
 
     /** Leaves out what only means something on this phone right now. */
-    fun backup(): String = encodeBackup(prefs.all - setOf("focusEnd", "calendar"))
+    fun backup(): String = encodeBackup(prefs.all - setOf("focusEnd", "calendar", "lastUsed", "sleptAt"))
 
     /** Replaces everything. */
     fun restore(saved: Map<String, Any>) {
@@ -229,6 +244,13 @@ class Settings(context: Context) {
         if (prefs.getBoolean("weekPageAdded", false)) return
         if (pages.size < MAX_CUSTOM_PAGES) pages += Item("week", "week")
         prefs.edit().putBoolean("weekPageAdded", true).apply()
+    }
+
+    /** Puts the user's days under the weekly review once, if they still have that page. */
+    fun addDaysBlock() {
+        if (prefs.getBoolean("daysBlockAdded", false)) return
+        if (pages.any { it.id == "week" }) setBlocks("week", blocksOf("week") + Item("days", "days"))
+        prefs.edit().putBoolean("daysBlockAdded", true).apply()
     }
 
     // --- Pages the user adds. Everyone starts with a calendar and a quote page. ---

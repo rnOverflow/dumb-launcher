@@ -103,11 +103,7 @@ class FocusPage(private val activity: MainActivity, private val settings: Settin
         }
         val end = System.currentTimeMillis() + settings.focusLength * 60_000L
         settings.startFocus(end)
-        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
-            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, ring())
-        } else {
-            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, ring())
-        }
+        alarms.wakeAt(end, ring())
         refresh()
     }
 
