@@ -82,7 +82,8 @@
             android:launchMode="singleInstance"
             android:screenOrientation="portrait"
             android:showWhenLocked="true"
-            android:taskAffinity="" />
+            android:taskAffinity=""
+            android:windowSoftInputMode="adjustResize|stateHidden" />
 
         <activity
             android:name=".ClockActivity"
@@ -97,6 +98,10 @@
 
         <receiver
             android:name=".FocusReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".AskReceiver"
             android:exported="false" />
     </application>
 </manifest>
