@@ -2,7 +2,7 @@
 
 ## Unit tests
 
-Every version was rebuilt from this repository's history, and its unit tests were run again:
+Versions up to 3.2 were rebuilt from this repository's history, and their unit tests were run again:
 
 | Version | Unit tests | Passed |
 |---|---|---|
@@ -13,6 +13,7 @@ Every version was rebuilt from this repository's history, and its unit tests wer
 | 3.0 | 24 | 24 |
 | 3.1 | 26 | 26 |
 | 3.2 | 34 | 34 |
+| 3.3 | 38 | 38 |
 
 ## On the emulator
 
@@ -114,9 +115,37 @@ Scripts tapped and swiped through the app on an Android emulator and checked wha
 <tr><td align="center">Small screen, sideways, large text (see limits)</td></tr>
 </table>
 
+### 3.3
+
+- Logging on works over a lock screen with a PIN, without unlocking, and the phone stays locked afterwards
+- The wake-up time can be moved back in steps of 5 minutes
+- After logging off it doesn't ask for 4 hours, and "not yet" puts it off for an hour
+- A ringing alarm and the flip clock show on top of the question
+- A forgotten day ends after exactly 24 hours, and the question is back at once
+- To-dos, habits and focus time count towards the day, and unticking takes them back
+- App time matched Android's own record
+- The quote stays the same from lock to lock and changes at midnight, and your own words show up on the lock screen
+- Saving and restoring a backup keeps every day
+
+<table>
+<tr><td align="center"><img src="tests/3.3/before_app_access.png" width="170" alt="Before app access is allowed"></td><td align="center"><img src="tests/3.3/alarm_on_top.png" width="170" alt="An alarm shows on top"></td><td align="center"><img src="tests/3.3/forgot_to_log_off.png" width="170" alt="Forgot to log off"></td><td align="center"><img src="tests/3.3/small_screen_home.png" width="170" alt="Small screen, large text"></td></tr>
+<tr><td align="center">Before app access is allowed</td><td align="center">An alarm shows on top</td><td align="center">Forgot to log off</td><td align="center">Small screen, large text</td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="tests/3.3/light_day.png" width="170" alt="Your day in a light mood"></td></tr>
+<tr><td align="center">Your day in a light mood</td></tr>
+</table>
+
+<table>
+<tr><td align="center"><img src="tests/3.3/sideways_home.png" width="400" alt="Home, sideways"></td></tr>
+<tr><td align="center">Home, sideways</td></tr>
+</table>
+
 ## Known limits
 
 - Not tested yet: a real phone, a real Google account and a real light sensor. The emulator used a stand-in calendar and made-up light levels.
+- App time was only tested over a few minutes, not a whole day of real use.
 - With five or more notifications on the lock screen, they can cover the quote's first line.
 - On a very small phone held sideways with large text, the end of the greeting is cut off.
 
