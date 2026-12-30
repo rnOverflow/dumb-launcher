@@ -35,6 +35,7 @@ enum class HomeExtra(val label: Int) {
     BATTERY(R.string.extra_battery),
     WEEK(R.string.extra_week),
     DAY(R.string.extra_day),
+    QUOTE(R.string.extra_quote),
 }
 
 /** Gestures, what the home page shows, and backups. */
@@ -88,6 +89,12 @@ class OptionsActivity : ComponentActivity() {
                 settings.setShown(extra, !shown)
                 refresh()
             }
+        }
+        heading(R.string.your_day)
+        row(R.string.your_days, "") { startActivity(Intent(this, DayActivity::class.java)) }
+        row(R.string.ask_to_log_on, getString(if (settings.asksToLogOn) R.string.on else R.string.off)) {
+            settings.asksToLogOn = !settings.asksToLogOn
+            refresh()
         }
         heading(R.string.your_data)
         row(R.string.save_backup, "") { launch { saveTo.launch("dumb-launcher-${LocalDate.now()}.txt") } }

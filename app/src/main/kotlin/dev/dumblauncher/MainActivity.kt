@@ -13,6 +13,7 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
@@ -244,6 +245,13 @@ class MainActivity : ComponentActivity() {
             )
             setOnClickListener { startActivity(Intent(this@MainActivity, LookActivity::class.java)) }
         }
+        findViewById<View>(R.id.dayGone).setOnClickListener { startActivity(Intent(this, DayActivity::class.java)) }
+        findViewById<View>(R.id.dayLink).setOnClickListener {
+            if (settings.today == null) startActivity(Intent(this, WakeActivity::class.java))
+            else askToLogOff { startActivity(Intent(this, DayActivity::class.java)) }
+        }
+        findViewById<TextView>(R.id.homeQuote).typeface = Typeface.create("serif", Typeface.ITALIC) // As on the lock screen.
+        findViewById<View>(R.id.homeQuoteRow).setOnClickListener { changeQuote() }
         findViewById<View>(R.id.optionsLink).setOnClickListener { startActivity(Intent(this, OptionsActivity::class.java)) }
         search.doAfterTextChanged { refreshDrawer() }
         search.setOnEditorActionListener { _, _, _ ->
@@ -265,6 +273,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         registerReceiver(batteryReceiver, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
         registerReceiver(minuteReceiver, IntentFilter(Intent.ACTION_TIME_TICK))
+        quotes.startDay()
         refreshExtras()
         findViewById<View>(R.id.setDefault).visibility = if (isDefault()) View.GONE else View.VISIBLE
         // It may be a new day, or a new part of it.
@@ -426,7 +435,7 @@ class MainActivity : ComponentActivity() {
     fun setLockQuotes(on: Boolean) {
         settings.lockQuotes = on
         (application as LauncherApplication).background.execute {
-            if (on) quotes.showOnLockScreen() else quotes.clearLockScreen()
+            if (on) quotes.updateLockScreen() else quotes.clearLockScreen()
         }
     }
 
@@ -528,7 +537,9 @@ class MainActivity : ComponentActivity() {
         }
         show(R.id.batteryDots, HomeExtra.BATTERY, fits)
         show(R.id.week, HomeExtra.WEEK, fits && (!isWide || room >= 400))
-        show(R.id.dayBar, HomeExtra.DAY, fits)
+        show(R.id.dayGone, HomeExtra.DAY, fits)
+        show(R.id.dayLine, HomeExtra.DAY, fits)
+        show(R.id.homeQuoteRow, HomeExtra.QUOTE, room >= if (isWide) 400 else 640)
         for ((id, gesture) in listOf(R.id.homeTime to Gesture.CLOCK, R.id.date to Gesture.DATE)) {
             findViewById<View>(id).apply {
                 setOnClickListener { openFor(gesture) }
@@ -538,12 +549,42 @@ class MainActivity : ComponentActivity() {
         refreshDay()
     }
 
-    private fun refreshDay() {
-        val percent = dayPercent(LocalTime.now())
-        val today = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
-        findViewById<TextView>(R.id.dayGone).text = getString(R.string.day_gone, percent, today)
+    fun refreshDay() {
+        (application as LauncherApplication).days.endIfOver()
+        val today = settings.today
+        val percent = today?.percent(System.currentTimeMillis()) ?: dayPercent(LocalTime.now())
+        val weekday = LocalDate.now().dayOfWeek.getDisplayName(TextStyle.FULL, Locale.getDefault())
+        findViewById<TextView>(R.id.dayGone).text =
+            if (today == null) getString(R.string.day_gone, percent, weekday)
+            else getString(R.string.day_used, percent, clockTime(today.start))
+        findViewById<TextView>(R.id.dayLink).setText(if (today == null) R.string.log_on else R.string.log_off)
+        findViewById<TextView>(R.id.homeQuote).text = getString(R.string.quoted, quotes.current)
         findViewById<DayBarView>(R.id.dayLine).percent = percent
         findViewById<View>(R.id.week).invalidate()
+    }
+
+    /** Another quote for today, or the user's own words. The lock screen follows the next time the phone is locked. */
+    private fun changeQuote() {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.quoted, quotes.current))
+            .setPositiveButton(R.string.keep_it, null)
+            .setNegativeButton(R.string.another) { _, _ ->
+                quotes.next()
+                showQuote()
+                changeQuote()
+            }
+            .setNeutralButton(R.string.write_my_own) { _, _ ->
+                askName(R.string.quote_for_today, "") {
+                    quotes.write(it)
+                    showQuote()
+                }
+            }
+            .show()
+    }
+
+    private fun showQuote() {
+        refreshDay()
+        refreshPages()
     }
 
     /** Keeps a few words together on one line. */
