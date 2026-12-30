@@ -95,15 +95,23 @@ Every page has a sideways layout. Lock the phone on its side and it becomes a fl
 
 ## Install
 
-It needs Android 8 or newer. Build it with Java 17 and the Android SDK (platform 35):
+It needs Android 8 or newer.
+
+1. On your phone, download **dumb-launcher-3.4.apk** from the [latest release](https://github.com/rnOverflow/dumb-launcher/releases/latest).
+2. Open the file. If Android asks, allow your browser to install apps.
+3. Open Dumb Launcher and tap **set as home app**.
+
+If you already have a copy you built yourself, Android won't install this one over it, because the two are signed with different keys. Save a backup in the app first, uninstall it, install this one, then restore the backup.
+
+### Build it yourself
+
+You need Java 17 and the Android SDK (platform 35):
 
 ```bash
 ./gradlew assembleRelease
 ```
 
-The app is written to `app/build/outputs/apk/release/app-release.apk`. Copy it to your phone and open it, then tap **set as home app**.
-
-The build is signed with your computer's debug key. An update only installs over the old app if both were built with the same key, so keep a copy of `~/.android/debug.keystore`.
+The app is written to `app/build/outputs/apk/release/app-release.apk`, signed with your computer's debug key.
 
 ## Privacy
 
@@ -145,3 +153,7 @@ The history up to 3.2 was put together from saved copies of each version after t
 ## Built with
 
 Kotlin and Android's own views, with no third-party libraries beyond AndroidX.
+
+## Licence
+
+[GPL-3.0](LICENSE). You can use, change and share it. If you share a changed version, share its code under the same licence.
