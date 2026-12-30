@@ -21,6 +21,7 @@ private const val QUOTE = "quote"
 private const val NOTE = "note"
 private const val COUNTDOWN = "countdown"
 private const val REVIEW = "review"
+private const val DAYS = "days"
 private const val APP_WIDGET = "app:"
 private const val REQUEST_BIND = 1
 private const val REQUEST_SET_UP = 2
@@ -126,6 +127,7 @@ class CustomPages(
         QUOTE -> quoteView(list, refreshes)
         COUNTDOWN -> CountdownBlock(activity, settings, block.id, list).also { refreshes += it::refresh }.view
         REVIEW -> ReviewBlock(activity, settings, list).also { refreshes += it::refresh }.view
+        DAYS -> DaysBlock(activity, settings, list).also { refreshes += it::refresh }.view
         NOTE -> (activity.layoutInflater.build(R.layout.block_note, list) as EditText).apply {
             setText(settings.blockNote(block.id))
             doAfterTextChanged { settings.setBlockNote(block.id, it.toString()) }
@@ -174,6 +176,7 @@ class CustomPages(
         NOTE -> activity.getString(R.string.note)
         COUNTDOWN -> activity.getString(R.string.countdowns)
         REVIEW -> activity.getString(R.string.weekly_review)
+        DAYS -> activity.getString(R.string.days_block)
         else -> manager.getAppWidgetInfo(widgetId(block))?.loadLabel(activity.packageManager)
             ?: activity.getString(R.string.widget_gone)
     }
@@ -185,6 +188,7 @@ class CustomPages(
         R.string.note to { add(pageId, NOTE) },
         R.string.countdowns to { add(pageId, COUNTDOWN) },
         R.string.weekly_review to { add(pageId, REVIEW) },
+        R.string.days_block to { add(pageId, DAYS) },
         R.string.app_widget to { pickAppWidget(pageId) },
     )
 

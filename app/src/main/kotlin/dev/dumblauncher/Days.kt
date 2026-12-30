@@ -5,10 +5,13 @@ import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.os.Process
+import java.time.LocalDate
+import java.time.ZoneId
 
 private const val HOUR = 60 * 60_000L
 const val DAY = 24 * HOUR
 private const val REST = 4 * HOUR
+private const val LONG_DAY = 12 * HOUR
 private const val APPS_SHOWN = 5
 
 data class AppTime(val name: String, val minutes: Int)
@@ -26,10 +29,15 @@ data class DayLog(
     val focused: Int = 0,
     val phone: Int? = null,
     val apps: List<AppTime> = emptyList(),
+    val goal: String = "",
+    val isGoalDone: Boolean = false,
 ) {
     val isRunning get() = end == 0L
 
     fun length(now: Long): Long = ((if (isRunning) now else end) - start).coerceIn(0, DAY)
+
+    /** A changed goal starts out not done. */
+    fun withGoal(text: String): DayLog = text.trim().let { if (it == goal) this else copy(goal = it, isGoalDone = false) }
 
     /** How much of the 24 hours has been used. */
     fun percent(now: Long): Int = (length(now) * 100 / DAY).toInt()
@@ -37,7 +45,8 @@ data class DayLog(
     fun encode(): String = encodeItems(
         listOf(Item("start", "$start"), Item("end", "$end"), Item("quote", quote), Item("focused", "$focused")) +
             todos.map { Item("todo", it) } + habits.map { Item("habit", it) } +
-            listOfNotNull(phone?.let { Item("phone", "$it") }) + apps.map { Item("app", "${it.minutes} ${it.name}") },
+            listOfNotNull(phone?.let { Item("phone", "$it") }) + apps.map { Item("app", "${it.minutes} ${it.name}") } +
+            (if (goal.isEmpty()) emptyList() else listOf(Item("goal", goal), Item("goalDone", "$isGoalDone"))),
     )
 
     companion object {
@@ -49,17 +58,22 @@ data class DayLog(
                 one("start")!!.toLong(), one("end")!!.toLong(), one("quote")!!, all("todo"), all("habit"),
                 one("focused")!!.toInt(), one("phone")?.toInt(),
                 all("app").map { AppTime(it.substringAfter(' '), it.substringBefore(' ').toInt()) },
+                one("goal").orEmpty(), one("goalDone").toBoolean(),
             )
         }
     }
 }
 
 /**
- * When to ask whether the user is up: once 24 hours have passed, or after a few hours of rest if they logged off
- * themselves, so that a look at the phone in bed doesn't start a new day.
+ * When to ask whether the user is up. After logging off, that takes a few hours of rest, so that a look at the phone
+ * in bed doesn't start a new day. If they forgot to, a long day followed by hours without using the phone counts as
+ * a night's sleep, if the phone was used that day at all. Otherwise it waits until the 24 hours have passed.
  */
-fun nextAsk(today: DayLog?, last: DayLog?, snoozedUntil: Long): Long {
-    if (today != null) return today.start + DAY
+fun nextAsk(today: DayLog?, last: DayLog?, snoozedUntil: Long, lastUsed: Long = 0): Long {
+    if (today != null) {
+        val over = today.start + DAY
+        return if (lastUsed <= today.start) over else minOf(over, maxOf(today.start + LONG_DAY, lastUsed + REST, snoozedUntil))
+    }
     val rested = if (last == null) 0 else last.end + if (last.length(0) == DAY) 0 else REST
     return maxOf(rested, snoozedUntil)
 }
@@ -87,19 +101,29 @@ class Days(private val app: LauncherApplication, private val settings: Settings)
             return mode == AppOpsManager.MODE_ALLOWED
         }
 
-    fun nextAsk() = nextAsk(settings.today, settings.days().lastOrNull(), settings.snoozedUntil)
+    fun nextAsk(): Long =
+        if (settings.sleptAt != 0L) 0
+        else nextAsk(settings.today, settings.days().lastOrNull(), settings.snoozedUntil, settings.lastUsed)
 
+    /** Remembers when the user seems to have gone to sleep without logging off, until they log on or say they didn't. */
+    fun noticeSleep() {
+        if (settings.today != null && settings.sleptAt == 0L) settings.sleptAt = settings.lastUsed
+    }
+
+    /** Also ends the day before, if that is still running. */
     fun logOn(at: Long) {
+        logOff()
         app.quotes.startDay()
         settings.today = DayLog(at, quote = app.quotes.current)
     }
 
-    fun logOff() = end(System.currentTimeMillis())
+    /** A day the user slept through the end of is over since then. */
+    fun logOff() = end(if (settings.sleptAt != 0L) settings.sleptAt else System.currentTimeMillis())
 
     /** Ends a day the user forgot to log off from. */
     fun endIfOver() {
         val limit = (settings.today ?: return).start + DAY
-        if (System.currentTimeMillis() >= limit) end(limit)
+        if (System.currentTimeMillis() >= limit) end(if (settings.sleptAt != 0L) settings.sleptAt else limit)
     }
 
     private fun end(at: Long) {
@@ -107,6 +131,7 @@ class Days(private val app: LauncherApplication, private val settings: Settings)
         val log = today.copy(end = at.coerceIn(today.start + 1, today.start + DAY))
         settings.saveDay(log)
         settings.today = null
+        settings.sleptAt = 0
         app.background.execute { saveApps(log) }
     }
 
@@ -123,13 +148,23 @@ class Days(private val app: LauncherApplication, private val settings: Settings)
         val isOld = !log.isRunning && now - log.end > 3 * DAY
         if (log.phone != null || isOld || !canSeeApps) return log
         val end = if (log.isRunning) now else log.end
-        val names = Apps(app, settings).load().associate { it.key.substringBefore('/') to it.label }
+        val apps = Apps(app, settings)
+        val names = apps.load().filter { apps.isTimed(it) }.associate { it.key.substringBefore('/') to it.label }
         val times = timePerApp(events(log.start, end), log.start, end).filterKeys { it in names }
         return log.copy(
             phone = minutes(times.values.sum()),
             apps = times.map { (name, time) -> AppTime(names.getValue(name), minutes(time)) }
                 .filter { it.minutes > 0 }.sortedByDescending { it.minutes }.take(APPS_SHOWN),
         )
+    }
+
+    /** How long an app was used since waking up, or since midnight while logged off. Slow, like the above. */
+    fun minutesToday(used: App): Int? {
+        if (!canSeeApps || !Apps(app, settings).isTimed(used)) return null
+        val now = System.currentTimeMillis()
+        val midnight = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val from = settings.today?.start?.takeIf { settings.sleptAt == 0L } ?: midnight
+        return minutes(timePerApp(events(from, now), from, now)[used.key.substringBefore('/')] ?: 0)
     }
 
     private fun minutes(time: Long) = ((time + 30_000) / 60_000).toInt()
