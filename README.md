@@ -6,7 +6,7 @@ No ads, no purchases, and no internet permission.
 
 ![Intro: a tour of the app](docs/intro.gif)
 
-[Watch the intro as a video](docs/intro.mp4) (50 seconds, no sound)
+[Watch the intro as a video](docs/intro.mp4) (50 seconds, no sound, recorded in 3.2)
 
 ## What it does
 
@@ -17,6 +17,15 @@ Pick the apps you want and drag them into order. Swipe up for the rest, then typ
 <table>
 <tr><td align="center"><img src="docs/screenshots/3.2/home.png" width="190" alt="Home"></td><td align="center"><img src="docs/screenshots/3.2/home_dark.png" width="190" alt="Home, dark mood"></td><td align="center"><img src="docs/screenshots/3.2/all_apps.png" width="190" alt="All apps"></td></tr>
 <tr><td align="center">Home</td><td align="center">Home, dark mood</td><td align="center">All apps</td></tr>
+</table>
+
+### Your day
+
+The lock screen asks whether you are up. Log on, confirm the time you woke, and your day starts: 24 hours from then. Log off before bed to see how much of it you used, what you finished, how long you were in apps and which ones took the most time. If you forget, the day ends by itself after 24 hours. Every day is kept, so you can look back.
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/3.3/log_on.png" width="170" alt="Log on, on the lock screen"></td><td align="center"><img src="docs/screenshots/3.3/confirm.png" width="170" alt="Confirm when you woke"></td><td align="center"><img src="docs/screenshots/3.3/home.png" width="170" alt="The day on the home page"></td><td align="center"><img src="docs/screenshots/3.3/day.png" width="170" alt="After logging off"></td></tr>
+<tr><td align="center">Log on, on the lock screen</td><td align="center">Confirm when you woke</td><td align="center">The day on the home page</td><td align="center">After logging off</td></tr>
 </table>
 
 ### Habits
@@ -39,11 +48,11 @@ The calendar page shows the calendars on your phone, including Google Calendar, 
 
 ### Quotes and moods
 
-The lock screen gets a new quote each time you lock the phone. You can keep the ones you like and add your own. The mood wheel recolours the whole launcher, all day or by time of day.
+Each day has one quote, on the lock screen and the home page. Tap it on the home page to get another or write your own, which is saved with your day. You can also keep the ones you like. The mood wheel recolours the whole launcher, all day or by time of day.
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/3.2/lock_quote.png" width="170" alt="Lock screen"></td><td align="center"><img src="docs/screenshots/3.2/quotes.png" width="170" alt="Quotes"></td><td align="center"><img src="docs/screenshots/3.2/mood.png" width="170" alt="Paper mood"></td><td align="center"><img src="docs/screenshots/3.2/mood_dark.png" width="170" alt="Focused mood, dark"></td></tr>
-<tr><td align="center">Lock screen</td><td align="center">Quotes</td><td align="center">Paper mood</td><td align="center">Focused mood, dark</td></tr>
+<tr><td align="center"><img src="docs/screenshots/3.3/lock_quote.png" width="170" alt="Lock screen"></td><td align="center"><img src="docs/screenshots/3.3/change_quote.png" width="170" alt="Change today's quote"></td><td align="center"><img src="docs/screenshots/3.2/mood.png" width="170" alt="Paper mood"></td><td align="center"><img src="docs/screenshots/3.2/mood_dark.png" width="170" alt="Focused mood, dark"></td></tr>
+<tr><td align="center">Lock screen</td><td align="center">Change today's quote</td><td align="center">Paper mood</td><td align="center">Focused mood, dark</td></tr>
 </table>
 
 ### Sideways
@@ -66,6 +75,9 @@ Every page has a sideways layout. Lock the phone on its side and it becomes a fl
 | To do this | Do this |
 |---|---|
 | Open all apps | Swipe up on the home page |
+| Start or end your day | Tap **log on** or **log off** on the home page |
+| See your day so far and earlier days | Tap the line above the day bar, or **see your days** in settings |
+| Change today's quote | Tap the quote on the home page |
 | Change page | Swipe left or right, or tap a dot |
 | Add a page | Tap **+** beside the dots |
 | Choose and order home apps | Hold an empty part of the home page |
@@ -86,7 +98,7 @@ The build is signed with your computer's debug key. An update only installs over
 
 ## Privacy
 
-The app can't go online: it doesn't ask for the internet permission. Everything stays on the phone. It asks to read and add calendar events only when you tap **connect google calendar**, and your phone's own sync does the rest.
+The app can't go online: it doesn't ask for the internet permission. Everything stays on the phone. It asks to read and add calendar events only when you tap **connect google calendar**, and your phone's own sync does the rest. It sees which apps you used, and for how long, only if you turn on usage access for it in Android's settings. That is what the most used apps list needs.
 
 ## How it grew
 
@@ -101,19 +113,20 @@ Each version is a pull request with its own photos, test snapshots, and separate
 | 3.0 | Moods, light mode, flip clock, sideways layouts, countdowns | [#4](https://github.com/rnOverflow/dumb-launcher/pull/4) |
 | 3.1 | Google Calendar, italic lock screen quotes | [#5](https://github.com/rnOverflow/dumb-launcher/pull/5) |
 | 3.2 | Gestures, paper look, weekly review, backup, dimmer flip clock | [#6](https://github.com/rnOverflow/dumb-launcher/pull/6) |
+| 3.3 | Log on when you wake, log off to see your day, one quote a day | [#8](https://github.com/rnOverflow/dumb-launcher/pull/8) |
 
 From the first version to the latest:
 
 <table>
-<tr><td align="center"><img src="docs/screenshots/1.0/home.png" width="170" alt="Home in 1.0"></td><td align="center"><img src="docs/screenshots/1.1/home.png" width="170" alt="Home in 1.1"></td><td align="center"><img src="docs/screenshots/2.0/home.png" width="170" alt="Home in 2.0"></td><td align="center"><img src="docs/screenshots/3.0/home.png" width="170" alt="Home in 3.0"></td><td align="center"><img src="docs/screenshots/3.2/home.png" width="170" alt="Home in 3.2"></td></tr>
-<tr><td align="center">1.0</td><td align="center">1.1</td><td align="center">2.0</td><td align="center">3.0</td><td align="center">3.2</td></tr>
+<tr><td align="center"><img src="docs/screenshots/1.0/home.png" width="170" alt="Home in 1.0"></td><td align="center"><img src="docs/screenshots/1.1/home.png" width="170" alt="Home in 1.1"></td><td align="center"><img src="docs/screenshots/2.0/home.png" width="170" alt="Home in 2.0"></td><td align="center"><img src="docs/screenshots/3.0/home.png" width="170" alt="Home in 3.0"></td><td align="center"><img src="docs/screenshots/3.2/home.png" width="170" alt="Home in 3.2"></td><td align="center"><img src="docs/screenshots/3.3/home.png" width="170" alt="Home in 3.3"></td></tr>
+<tr><td align="center">1.0</td><td align="center">1.1</td><td align="center">2.0</td><td align="center">3.0</td><td align="center">3.2</td><td align="center">3.3</td></tr>
 </table>
 
-The history was put together from saved copies of each version after 3.2 was finished. The dates on the code commits are when each change was really made.
+The history up to 3.2 was put together from saved copies of each version after that version was finished. The dates on the code commits are when each change was really made.
 
 ## Tests
 
-3.2 has 34 unit tests, and each version from 1.1 on was also checked by scripts on an Android emulator. See [what was tested, with snapshots](docs/TESTS.md).
+3.3 has 38 unit tests, and each version from 1.1 on was also checked by scripts on an Android emulator. See [what was tested, with snapshots](docs/TESTS.md).
 
 ```bash
 ./gradlew testDebugUnitTest

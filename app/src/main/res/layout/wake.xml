@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:defaultFocusHighlightEnabled="false"
+        android:overScrollMode="never"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="32dp"
+            android:paddingTop="72dp"
+            android:paddingBottom="24dp">
+
+            <TextClock
+                style="@style/Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-thin"
+                android:format12Hour="h:mm"
+                android:format24Hour="HH:mm"
+                android:textColor="@color/accent"
+                android:textSize="88sp" />
+
+            <TextClock
+                android:id="@+id/wakeDate"
+                style="@style/Text"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/soft" />
+
+            <TextView
+                android:id="@+id/wakeQuote"
+                style="@style/Text"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginVertical="32dp"
+                android:layout_weight="1"
+                android:breakStrategy="balanced"
+                android:gravity="center"
+                android:lineSpacingMultiplier="1.25"
+                android:minHeight="120dp"
+                android:textSize="24sp" />
+
+            <TextView
+                android:id="@+id/wakeQuestion"
+                style="@style/Text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityLiveRegion="polite"
+                android:gravity="center"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/wakeYes"
+                style="@style/Link"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="16dp"
+                android:gravity="center"
+                android:textColor="@color/accent"
+                android:textSize="26sp" />
+
+            <TextView
+                android:id="@+id/wakeEarlier"
+                style="@style/Link"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/earlier" />
+
+            <TextView
+                android:id="@+id/wakeNotYet"
+                style="@style/Link"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/not_yet" />
+        </LinearLayout>
+    </ScrollView>
+</FrameLayout>

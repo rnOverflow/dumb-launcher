@@ -35,7 +35,15 @@ class Settings(context: Context) {
         set(value) = prefs.edit().putString("work", encodeItems(value)).apply()
 
     fun daysDone(id: String): Set<Long> = strings("log:$id").map { it.toLong() }.toSet()
-    fun toggleDay(id: String, day: Long) = toggle("log:$id", day.toString())
+
+    fun toggleDay(id: String, day: Long) {
+        val isDone = day !in daysDone(id)
+        toggle("log:$id", day.toString())
+        val name = habits.find { it.id == id }?.name
+        if (name != null && day == LocalDate.now().toEpochDay()) {
+            updateToday { it.copy(habits = if (isDone) it.habits + name else it.habits - name) }
+        }
+    }
 
     fun colorOf(id: String): Int = prefs.getInt("color:$id", 0)
     fun setColor(id: String, color: Int) = prefs.edit().putInt("color:$id", color).apply()
@@ -62,6 +70,8 @@ class Settings(context: Context) {
         if (isDone) edit.putLong("doneOn:$id", day) else edit.remove("doneOn:$id")
         if (day >= 0) edit.putInt("finished:$day", (prefs.getInt("finished:$day", 0) + if (isDone) 1 else -1).coerceAtLeast(0))
         edit.apply()
+        val name = todos.find { it.id == id }?.name ?: return
+        updateToday { it.copy(todos = if (isDone) it.todos + name else it.todos - name) }
     }
 
     fun finishedOn(day: LocalDate): Int = prefs.getInt("finished:${day.toEpochDay()}", 0)
@@ -78,6 +88,33 @@ class Settings(context: Context) {
 
     fun setDue(id: String, day: Long?) =
         prefs.edit().apply { if (day == null) remove("due:$id") else putLong("due:$id", day) }.apply()
+
+    // --- Days, from waking up to logging off ---
+
+    /** The running day, or null while the user is logged off. */
+    var today: DayLog?
+        get() = prefs.getString("today", null)?.let(DayLog::decode)
+        set(value) = prefs.edit().putString("today", value?.encode()).apply()
+
+    private fun updateToday(change: (DayLog) -> DayLog) {
+        today = change(today ?: return)
+    }
+
+    /** The days that are over, oldest first. */
+    fun days(): List<DayLog> =
+        prefs.all.filterKeys { it.startsWith("day:") }.values.map { DayLog.decode(it as String) }.sortedBy { it.start }
+
+    fun saveDay(log: DayLog) = prefs.edit().putString("day:${log.start}", log.encode()).apply()
+
+    /** Whether to ask on the lock screen if the user is up. */
+    var asksToLogOn: Boolean
+        get() = prefs.getBoolean("asksToLogOn", true)
+        set(value) = prefs.edit().putBoolean("asksToLogOn", value).apply()
+
+    /** "Not yet" puts the question off until then. */
+    var snoozedUntil: Long
+        get() = prefs.getLong("snoozedUntil", 0)
+        set(value) = prefs.edit().putLong("snoozedUntil", value).apply()
 
     // --- Countdowns: each block keeps its own list, with the dates saved like those of to-dos ---
 
@@ -150,6 +187,14 @@ class Settings(context: Context) {
     var quoteIndex: Int
         get() = prefs.getInt("quoteIndex", 0)
         set(value) = prefs.edit().putInt("quoteIndex", value).apply()
+
+    /** The day the current quote was picked for. */
+    var quoteDay: Long
+        get() = prefs.getLong("quoteDay", -1)
+        set(value) = prefs.edit().putLong("quoteDay", value).apply()
+
+    /** The running day remembers the quote the user chose for it. */
+    fun noteQuote(quote: String) = updateToday { it.copy(quote = quote) }
 
     /** Fixes this phone's own shuffled order. */
     val quoteSeed: Int
@@ -235,6 +280,7 @@ class Settings(context: Context) {
         if (end == 0L || System.currentTimeMillis() < end) return
         val day = Instant.ofEpochMilli(end).atZone(ZoneId.systemDefault()).toLocalDate()
         prefs.edit().putInt("focus:${day.toEpochDay()}", focusOn(day) + focusLength).remove("focusEnd").apply()
+        updateToday { if (end in it.start..it.start + DAY) it.copy(focused = it.focused + focusLength) else it }
     }
 
     fun focusOn(day: LocalDate): Int = prefs.getInt("focus:${day.toEpochDay()}", 0)
