@@ -12,6 +12,7 @@ import android.text.TextPaint
 import android.util.Log
 import android.view.Display
 import java.io.IOException
+import java.time.LocalDate
 import kotlin.random.Random
 
 /** Every quote once, in a shuffled order: the whole ones first, then each opening line with each answer. */
@@ -36,7 +37,34 @@ class Quotes(private val context: Context, private val settings: Settings) {
 
     val current: String get() = settings.keptQuoteShown ?: book.quote(settings.quoteSeed, settings.quoteIndex)
 
+    /** What the lock screen shows, so that it is only drawn again when that changes. */
+    private var drawn: String? = null
+
+    /** Picks a new quote if it is a new day. */
+    @Synchronized
+    fun startDay() {
+        val day = LocalDate.now().toEpochDay()
+        if (settings.quoteDay == day) return
+        settings.quoteDay = day
+        pickNext()
+    }
+
+    /** Another quote for today. */
     fun next() {
+        pickNext()
+        settings.noteQuote(current)
+    }
+
+    /** The user's own words for today, also added to their quotes. */
+    fun write(text: String) {
+        val quote = text.trim().replace(Regex("\\s+"), " ")
+        if (quote.isEmpty()) return
+        if (settings.keptQuotes.none { it.name == quote }) settings.keptQuotes += Item(newId(), quote)
+        settings.keptQuoteShown = quote
+        settings.noteQuote(quote)
+    }
+
+    private fun pickNext() {
         val kept = settings.keptQuotes
         settings.quoteTurn += 1
         val index = keptIndex(settings.quoteTurn, kept.size)
@@ -54,8 +82,17 @@ class Quotes(private val context: Context, private val settings: Settings) {
         settings.keptQuotes = if (kept == null) settings.keptQuotes + Item(newId(), current) else settings.keptQuotes - kept
     }
 
-    /** Draws the current quote as the lock screen wallpaper. Slow, so keep it off the main thread. */
-    fun showOnLockScreen() {
+    /** Puts today's quote on the lock screen if it isn't there yet. Slow, so keep it off the main thread. */
+    fun updateLockScreen() {
+        startDay()
+        val wanted = "${palette.look.encode()} $current"
+        if (!settings.lockQuotes || wanted == drawn) return
+        showOnLockScreen()
+        drawn = wanted
+    }
+
+    /** Draws the current quote as the lock screen wallpaper. */
+    private fun showOnLockScreen() {
         val size = android.graphics.Point()
         @Suppress("DEPRECATION")
         context.getSystemService(DisplayManager::class.java).getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size)
@@ -87,7 +124,10 @@ class Quotes(private val context: Context, private val settings: Settings) {
     }
 
     /** Goes back to showing the home wallpaper on the lock screen. */
-    fun clearLockScreen() = WallpaperManager.getInstance(context).clear(WallpaperManager.FLAG_LOCK)
+    fun clearLockScreen() {
+        drawn = null
+        WallpaperManager.getInstance(context).clear(WallpaperManager.FLAG_LOCK)
+    }
 
     private fun lines(id: Int) =
         context.resources.openRawResource(id).bufferedReader().readLines().filter { it.isNotBlank() }

@@ -155,7 +155,7 @@ class CustomPages(
             }
             toggle.setText(if (settings.lockQuotes) R.string.lock_on else R.string.lock_off)
         }
-        text.setOnClickListener { quotes.next(); refresh() }
+        text.setOnClickListener { quotes.next(); activity.refreshDay(); refresh() }
         keep.setOnClickListener { quotes.toggleKept(); refresh() }
         view.findViewById<EditText>(R.id.addQuote).onSubmit { settings.keptQuotes += Item(newId(), it); refresh() }
         toggle.setOnClickListener {
